@@ -1,0 +1,81 @@
+{
+  "events": [
+    {
+      "id": 7890123456,
+      "title": "ACH Payment Gateway - SSL Handshake Failures",
+      "text": "SSL/TLS handshake failures spiking: 87.7% of ACH connections rejected by payment-gateway-prod-01",
+      "date_happened": 1704700154,
+      "priority": "normal",
+      "alert_type": "error",
+      "source_type_name": "Datadog",
+      "tags": [
+        "service:payment-gateway", "env:prod",
+        "severity:P1", "alert_id:ALT-20240108-001"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890123456",
+      "resource": "payment-gateway",
+      "host": "payment-gateway-prod-01",
+      "internal_id": "ALT-20240108-001",
+      "severity": "P1",
+      "error_code": "SSL_HANDSHAKE_FAILURE",
+      "affected_count": 12940
+    },
+    {
+      "id": 7890123457,
+      "title": "TLS Certificate Expired - payment-gateway.prod.internal",
+      "text": "Certificate CN=payment-gateway.prod.internal expired 2h 14m ago. Issuer: InternalCA-G2",
+      "date_happened": 1704699914,
+      "priority": "normal",
+      "alert_type": "error",
+      "source_type_name": "cert-manager",
+      "tags": [
+        "service:cert-manager", "env:prod",
+        "severity:P1", "alert_id:ALT-20240108-002"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890123457",
+      "resource": "cert-manager",
+      "host": "cert-manager-7d9b4c-x8vqp",
+      "internal_id": "ALT-20240108-002",
+      "severity": "P1",
+      "cert_subject": "CN=payment-gateway.prod.internal",
+      "expiry": "2024-01-08T11:06:00Z"
+    },
+    {
+      "id": 7890123458,
+      "title": "ACH Transaction Success Rate < 15%",
+      "text": "ACH success rate at 12.3% (SLA threshold: 99%). Revenue impact: ~$2.4M/hr",
+      "date_happened": 1704700174,
+      "priority": "normal",
+      "alert_type": "error",
+      "source_type_name": "CloudWatch",
+      "tags": [
+        "service:ach-processor", "env:prod",
+        "severity:P2", "alert_id:ALT-20240108-003"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890123458",
+      "resource": "ach-processor",
+      "host": "ach-processor-prod-02",
+      "internal_id": "ALT-20240108-003",
+      "severity": "P2"
+    },
+    {
+      "id": 7890123459,
+      "title": "cert-manager Auto-Renewal Job Failed",
+      "text": "CertificateRenewalJob/payment-gateway-cert failed with: PermissionDenied on /etc/ssl/certs/renew.sh",
+      "date_happened": 1704527534,
+      "priority": "normal",
+      "alert_type": "warning",
+      "source_type_name": "Kubernetes",
+      "tags": [
+        "service:cert-manager", "env:prod",
+        "severity:P2", "alert_id:ALT-20240108-004"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890123459",
+      "resource": "cert-manager",
+      "host": "cert-manager-7d9b4c-x8vqp",
+      "internal_id": "ALT-20240108-004",
+      "severity": "P2"
+    }
+  ],
+  "status": "ok"
+}

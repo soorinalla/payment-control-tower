@@ -1,0 +1,182 @@
+{
+  "data": [
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS001",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T11:06:00.000Z",
+        "status": "error",
+        "message": "CertificateRequest failed: error executing renewal script",
+        "service": "cert-manager",
+        "host": "cert-manager-7d9b4c-x8vqp",
+        "source": "kubernetes",
+        "env": "prod",
+        "version": "cert-manager v1.14.2",
+        "tags": ["env:prod", "service:cert-manager", "team:platform"],
+        "attributes": {
+          "level": "ERROR",
+          "pod": "cert-manager-7d9b4c-x8vqp",
+          "namespace": "cert-management",
+          "trace_id": "4a9f2b1c-8d3e-4f7a-9b2c-1d5e8f3a6b9c",
+          "stack_trace": "PermissionError: [Errno 13] Permission denied: '/etc/ssl/certs/renew.sh'\n  at cert_manager.renewer.execute_script:142\n  at cert_manager.controller.reconcile:88"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS002",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T11:00:00.000Z",
+        "status": "warn",
+        "message": "Certificate CN=payment-gateway.prod.internal will expire in 24h, renewal failed, retrying in 1h",
+        "service": "cert-manager",
+        "host": "cert-manager-7d9b4c-x8vqp",
+        "source": "kubernetes",
+        "env": "prod",
+        "version": "cert-manager v1.14.2",
+        "tags": ["env:prod", "service:cert-manager", "team:platform"],
+        "attributes": {
+          "level": "WARN",
+          "pod": "cert-manager-7d9b4c-x8vqp",
+          "namespace": "cert-management",
+          "trace_id": "4a9f2b1c-8d3e-4f7a-9b2c-1d5e8f3a6b9c"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS003",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T12:08:00.000Z",
+        "status": "warn",
+        "message": "Certificate CN=payment-gateway.prod.internal will expire in 1h, renewal failed",
+        "service": "cert-manager",
+        "host": "cert-manager-7d9b4c-x8vqp",
+        "source": "kubernetes",
+        "env": "prod",
+        "version": "cert-manager v1.14.2",
+        "tags": ["env:prod", "service:cert-manager", "team:platform"],
+        "attributes": {
+          "level": "WARN",
+          "pod": "cert-manager-7d9b4c-x8vqp",
+          "namespace": "cert-management",
+          "trace_id": "4a9f2b1c-8d3e-4f7a-9b2c-1d5e8f3a6b9c"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS004",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T11:04:00.000Z",
+        "status": "critical",
+        "message": "Certificate EXPIRED: CN=payment-gateway.prod.internal. All TLS connections will fail.",
+        "service": "cert-manager",
+        "host": "cert-manager-7d9b4c-x8vqp",
+        "source": "kubernetes",
+        "env": "prod",
+        "version": "cert-manager v1.14.2",
+        "tags": ["env:prod", "service:cert-manager", "team:platform"],
+        "attributes": {
+          "level": "CRITICAL",
+          "pod": "cert-manager-7d9b4c-x8vqp",
+          "namespace": "cert-management",
+          "trace_id": "5b8c3d2e-9e4f-5a8b-0c3d-2e6f9a4b7d0e"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS005",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T11:08:20.000Z",
+        "status": "error",
+        "message": "SSL handshake failed: javax.net.ssl.SSLHandshakeException: PKIX path validation failed: java.security.cert.CertPathValidatorException: validity check failed",
+        "service": "payment-gateway",
+        "host": "payment-gateway-prod-01",
+        "source": "java",
+        "env": "prod",
+        "version": "v2.14.1",
+        "tags": ["env:prod", "service:payment-gateway", "team:platform"],
+        "attributes": {
+          "level": "ERROR",
+          "pod": "payment-gateway-prod-01",
+          "namespace": "payments",
+          "trace_id": "6c9d4e3f-0f5a-6b9c-1d4e-3f7a0b5c8e1f",
+          "stack_trace": "javax.net.ssl.SSLHandshakeException: PKIX path validation failed\n  at sun.security.ssl.Alerts.getSSLException:214\n  at sun.security.ssl.SSLSocketImpl.fatal:1972\n  at sun.security.ssl.Handshaker.fatalSE:330"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS006",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T11:09:10.000Z",
+        "status": "error",
+        "message": "ACH transaction TXN-ACH-20240108-048291 failed: upstream payment-gateway returned SSL error",
+        "service": "ach-processor",
+        "host": "ach-processor-prod-02",
+        "source": "java",
+        "env": "prod",
+        "version": "v3.1.4",
+        "tags": ["env:prod", "service:ach-processor", "team:payments"],
+        "attributes": {
+          "level": "ERROR",
+          "pod": "ach-processor-prod-02",
+          "namespace": "payments",
+          "trace_id": "7d0e5f4a-1a6b-7c0d-2e5f-4a8b1c6d9f2a",
+          "transaction_id": "TXN-ACH-20240108-048291",
+          "amount": "$42,180.00"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS007",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T11:10:00.000Z",
+        "status": "error",
+        "message": "Batch ACH-BATCH-20240108-0147: 482 of 520 transactions failed with SSL_HANDSHAKE_FAILURE",
+        "service": "ach-processor",
+        "host": "ach-processor-prod-02",
+        "source": "java",
+        "env": "prod",
+        "version": "v3.1.4",
+        "tags": ["env:prod", "service:ach-processor", "team:payments"],
+        "attributes": {
+          "level": "ERROR",
+          "pod": "ach-processor-prod-02",
+          "namespace": "payments",
+          "trace_id": "8e1f6a5b-2b7c-8d1e-3f6a-5b9c2d7e0a3b"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS008",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-05T13:28:22.000Z",
+        "status": "info",
+        "message": "Infrastructure change INC-2024-0105: Updated IAM roles for payment-gateway service account. cert-manager permissions may be affected.",
+        "service": "infra-automation",
+        "host": "terraform-runner-prod",
+        "source": "terraform",
+        "env": "prod",
+        "version": "v1.6.0",
+        "tags": ["env:prod", "service:infra-automation", "team:infra-sec"],
+        "attributes": {
+          "level": "INFO",
+          "pod": "terraform-runner-prod",
+          "namespace": "infra",
+          "change_id": "CHG-2024-0105-IAM-001"
+        }
+      }
+    }
+  ],
+  "meta": {
+    "page": { "after": "eyJhZnRlciI6IkFRQUFBV2dOOFh3Z3Ix..." },
+    "elapsed": 182,
+    "status": "done",
+    "request_id": "MWlFUjVlTHZURVJCNkhsWQ"
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "checks": [
+    {
+      "check": "payment_gateway.can_connect",
+      "host_name": "payment-gateway-prod-01",
+      "status": 0,
+      "timestamp": 1704700334,
+      "message": "Connections: 1,240/5,000",
+      "tags": [
+        "service:payment-gateway", "env:prod", "version:v2.14.1",
+        "instances:3", "uptime_pct:99.97"
+      ],
+      "service_key": "payment-gateway",
+      "status_label": "OK",
+      "latency_ms": 12,
+      "uptime_pct": 99.97,
+      "version": "v2.14.1",
+      "instances": 3,
+      "key_metric": "Connections: 1,240/5,000"
+    },
+    {
+      "check": "mq_service.can_connect",
+      "host_name": "mq-manager-prod-01",
+      "status": 0,
+      "timestamp": 1704700309,
+      "message": "Queue depth: 12%",
+      "tags": [
+        "service:mq-service", "env:prod", "version:IBM MQ 9.3.4",
+        "instances:2", "uptime_pct:99.99"
+      ],
+      "service_key": "mq-service",
+      "status_label": "OK",
+      "latency_ms": 8,
+      "uptime_pct": 99.99,
+      "version": "IBM MQ 9.3.4",
+      "instances": 2,
+      "key_metric": "Queue depth: 12%"
+    },
+    {
+      "check": "cert_manager.certificate_valid",
+      "host_name": "cert-manager-7d9b4c-x8vqp",
+      "status": 0,
+      "timestamp": 1704700274,
+      "message": "Certs valid: 47/47",
+      "tags": [
+        "service:cert-manager", "env:prod", "version:cert-manager v1.14.2",
+        "instances:1", "uptime_pct:99.95"
+      ],
+      "service_key": "cert-manager",
+      "status_label": "OK",
+      "latency_ms": 5,
+      "uptime_pct": 99.95,
+      "version": "cert-manager v1.14.2",
+      "instances": 1,
+      "key_metric": "Certs valid: 47/47"
+    },
+    {
+      "check": "api_gateway.can_connect",
+      "host_name": "kong-prod-01",
+      "status": 0,
+      "timestamp": 1704700319,
+      "message": "RPS: 1,840",
+      "tags": [
+        "service:api-gateway", "env:prod", "version:Kong 3.4.1",
+        "instances:4", "uptime_pct:99.98"
+      ],
+      "service_key": "api-gateway",
+      "status_label": "OK",
+      "latency_ms": 22,
+      "uptime_pct": 99.98,
+      "version": "Kong 3.4.1",
+      "instances": 4,
+      "key_metric": "RPS: 1,840"
+    },
+    {
+      "check": "db_cluster.can_connect",
+      "host_name": "pgbouncer-prod-01",
+      "status": 0,
+      "timestamp": 1704700314,
+      "message": "Connections: 142/500",
+      "tags": [
+        "service:db-cluster", "env:prod", "version:PostgreSQL 15.4",
+        "instances:3", "uptime_pct:99.99"
+      ],
+      "service_key": "db-cluster",
+      "status_label": "OK",
+      "latency_ms": 4,
+      "uptime_pct": 99.99,
+      "version": "PostgreSQL 15.4",
+      "instances": 3,
+      "key_metric": "Connections: 142/500"
+    },
+    {
+      "check": "dns_service.resolves",
+      "host_name": "coredns-prod-01",
+      "status": 0,
+      "timestamp": 1704700324,
+      "message": "Queries/sec: 4,200",
+      "tags": [
+        "service:dns-service", "env:prod", "version:CoreDNS 1.11.1",
+        "instances:3", "uptime_pct:100.0"
+      ],
+      "service_key": "dns-service",
+      "status_label": "OK",
+      "latency_ms": 2,
+      "uptime_pct": 100.0,
+      "version": "CoreDNS 1.11.1",
+      "instances": 3,
+      "key_metric": "Queries/sec: 4,200"
+    }
+  ]
+}

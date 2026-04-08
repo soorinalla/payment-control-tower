@@ -1,0 +1,289 @@
+{
+  "status": "ok",
+  "res_type": "time_series",
+  "from_date": 1704700000000,
+  "to_date": 1704703600000,
+  "query": "avg:payment.transaction.success_rate{*} by {payment_type}",
+  "series": [
+    {
+      "metric": "payment.transaction.success_rate",
+      "display_name": "ACH Success Rate",
+      "scope": "payment_type:ACH,env:prod",
+      "expression": "avg:payment.transaction.success_rate{payment_type:ACH}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 99.2]],
+      "attributes": {
+        "payment_type": "ACH",
+        "volume_1h": 14820,
+        "tps": 41.2,
+        "avg_latency_ms": 320,
+        "p99_latency_ms": 780,
+        "error_rate": 0.8,
+        "error_breakdown": { "OTHER": 0.8 }
+      }
+    },
+    {
+      "metric": "payment.transaction.success_rate",
+      "display_name": "RTP Success Rate",
+      "scope": "payment_type:RTP,env:prod",
+      "expression": "avg:payment.transaction.success_rate{payment_type:RTP}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 99.5]],
+      "attributes": {
+        "payment_type": "RTP",
+        "volume_1h": 6340,
+        "tps": 17.6,
+        "avg_latency_ms": 180,
+        "p99_latency_ms": 420,
+        "error_rate": 0.5,
+        "error_breakdown": { "OTHER": 0.5 }
+      }
+    },
+    {
+      "metric": "payment.transaction.success_rate",
+      "display_name": "Zelle Success Rate",
+      "scope": "payment_type:Zelle,env:prod",
+      "expression": "avg:payment.transaction.success_rate{payment_type:Zelle}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 99.1]],
+      "attributes": {
+        "payment_type": "Zelle",
+        "volume_1h": 9210,
+        "tps": 25.6,
+        "avg_latency_ms": 240,
+        "p99_latency_ms": 600,
+        "error_rate": 0.9,
+        "error_breakdown": { "OTHER": 0.9 }
+      }
+    },
+    {
+      "metric": "payment.transaction.success_rate",
+      "display_name": "Wire Success Rate",
+      "scope": "payment_type:Wire,env:prod",
+      "expression": "avg:payment.transaction.success_rate{payment_type:Wire}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 98.8]],
+      "attributes": {
+        "payment_type": "Wire",
+        "volume_1h": 2180,
+        "tps": 6.1,
+        "avg_latency_ms": 1800,
+        "p99_latency_ms": 4200,
+        "error_rate": 1.2,
+        "error_breakdown": { "OTHER": 1.2 }
+      }
+    },
+    {
+      "metric": "mq.queue.depth_pct",
+      "display_name": "WIRE.OUTBOUND.PROD Queue Depth %",
+      "scope": "queue:WIRE.OUTBOUND.PROD,env:prod",
+      "expression": "avg:mq.queue.depth_pct{queue:WIRE.OUTBOUND.PROD}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 12.4]],
+      "attributes": {
+        "queue_name": "WIRE.OUTBOUND.PROD",
+        "queue_depth": 1240,
+        "queue_capacity": 10000,
+        "depth_pct": 12.4,
+        "enqueue_rate": 45.2,
+        "dequeue_rate": 44.8,
+        "consumer_count": 12,
+        "consumer_lag": 0,
+        "consumer_health": "OK",
+        "oldest_message_age_sec": 42,
+        "status": "OK"
+      }
+    },
+    {
+      "metric": "mq.queue.depth_pct",
+      "display_name": "ACH.OUTBOUND.PROD Queue Depth %",
+      "scope": "queue:ACH.OUTBOUND.PROD,env:prod",
+      "expression": "avg:mq.queue.depth_pct{queue:ACH.OUTBOUND.PROD}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 1.6]],
+      "attributes": {
+        "queue_name": "ACH.OUTBOUND.PROD",
+        "queue_depth": 820,
+        "queue_capacity": 50000,
+        "depth_pct": 1.6,
+        "enqueue_rate": 41.2,
+        "dequeue_rate": 41.0,
+        "consumer_count": 24,
+        "consumer_lag": 0,
+        "consumer_health": "OK",
+        "status": "OK"
+      }
+    },
+    {
+      "metric": "db.connection_pool.used_pct",
+      "display_name": "wire-db Connection Pool Used %",
+      "scope": "db:wire-db-cluster-prod,env:prod",
+      "expression": "avg:db.connection_pool.used_pct{db:wire-db-cluster-prod}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 28.4]],
+      "attributes": {
+        "db_name": "wire-db-cluster-prod",
+        "connection_pool_used": 142,
+        "connection_pool_max": 500,
+        "connection_pool_pct": 28.4,
+        "avg_query_time_ms": 24,
+        "active_queries": 38,
+        "idle_connections": 104,
+        "waiting_connections": 0,
+        "connect_timeout_ms": 2000,
+        "status": "OK"
+      }
+    },
+    {
+      "metric": "db.connection_pool.used_pct",
+      "display_name": "ach-db Connection Pool Used %",
+      "scope": "db:ach-db-cluster-prod,env:prod",
+      "expression": "avg:db.connection_pool.used_pct{db:ach-db-cluster-prod}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 29.7]],
+      "attributes": {
+        "db_name": "ach-db-cluster-prod",
+        "connection_pool_used": 89,
+        "connection_pool_max": 300,
+        "connection_pool_pct": 29.7,
+        "avg_query_time_ms": 18,
+        "active_queries": 22,
+        "idle_connections": 67,
+        "waiting_connections": 0,
+        "connect_timeout_ms": 2000,
+        "status": "OK"
+      }
+    },
+    {
+      "metric": "api.gateway.rps",
+      "display_name": "Fedwire API RPS",
+      "scope": "api:fedwire-api,env:prod",
+      "expression": "avg:api.gateway.rps{api:fedwire-api}",
+      "unit": [{"family": "fraction", "scale_factor": 1, "name": "request", "short_name": "req/s", "id": 1}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 4820]],
+      "attributes": {
+        "api_name": "fedwire-api",
+        "rps": 4820,
+        "success_rate": 99.2,
+        "http_429_rate": 0.1,
+        "http_5xx_rate": 0.7,
+        "avg_latency_ms": 48,
+        "p99_latency_ms": 120,
+        "rate_limit_quota": 5000,
+        "rate_limit_used_pct": 96.4,
+        "retry_amplification_factor": 1.0,
+        "status": "OK"
+      }
+    },
+    {
+      "metric": "api.gateway.rps",
+      "display_name": "SWIFT GPI API RPS",
+      "scope": "api:swift-gpi,env:prod",
+      "expression": "avg:api.gateway.rps{api:swift-gpi}",
+      "unit": [{"family": "fraction", "scale_factor": 1, "name": "request", "short_name": "req/s", "id": 1}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 820]],
+      "attributes": {
+        "api_name": "swift-gpi",
+        "rps": 820,
+        "success_rate": 99.8,
+        "http_429_rate": 0.0,
+        "http_5xx_rate": 0.2,
+        "avg_latency_ms": 220,
+        "p99_latency_ms": 480,
+        "status": "OK"
+      }
+    },
+    {
+      "metric": "tls.cert.days_to_expiry",
+      "display_name": "payment-gateway TLS Cert Expiry",
+      "scope": "service:payment-gateway,env:prod",
+      "expression": "min:tls.cert.days_to_expiry{service:payment-gateway}",
+      "unit": [{"family": "time", "scale_factor": 86400, "name": "day", "short_name": "d", "id": 5}],
+      "aggr": "min",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 90]],
+      "attributes": {
+        "service": "payment-gateway",
+        "cert_subject": "CN=payment-gateway.prod.internal",
+        "cert_issuer": "InternalCA-G2",
+        "days_to_expiry": 90,
+        "valid_from": "2023-01-08T00:00:00Z",
+        "valid_to": "2024-04-08T00:00:00Z",
+        "status": "VALID",
+        "renewal_status": "ENABLED",
+        "last_renewed": "2023-03-09T00:00:00Z"
+      }
+    },
+    {
+      "metric": "tls.cert.days_to_expiry",
+      "display_name": "ach-api TLS Cert Expiry",
+      "scope": "service:ach-api,env:prod",
+      "expression": "min:tls.cert.days_to_expiry{service:ach-api}",
+      "unit": [{"family": "time", "scale_factor": 86400, "name": "day", "short_name": "d", "id": 5}],
+      "aggr": "min",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 180]],
+      "attributes": {
+        "service": "ach-api",
+        "cert_subject": "CN=ach-api.prod.internal",
+        "cert_issuer": "InternalCA-G2",
+        "days_to_expiry": 180,
+        "valid_to": "2024-07-08T00:00:00Z",
+        "status": "VALID",
+        "renewal_status": "ENABLED"
+      }
+    },
+    {
+      "metric": "tls.cert.days_to_expiry",
+      "display_name": "wire-api TLS Cert Expiry",
+      "scope": "service:wire-api,env:prod",
+      "expression": "min:tls.cert.days_to_expiry{service:wire-api}",
+      "unit": [{"family": "time", "scale_factor": 86400, "name": "day", "short_name": "d", "id": 5}],
+      "aggr": "min",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 120]],
+      "attributes": {
+        "service": "wire-api",
+        "cert_subject": "CN=wire-api.prod.internal",
+        "cert_issuer": "InternalCA-G2",
+        "days_to_expiry": 120,
+        "valid_to": "2024-05-08T00:00:00Z",
+        "status": "VALID",
+        "renewal_status": "ENABLED"
+      }
+    }
+  ]
+}

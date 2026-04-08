@@ -1,0 +1,79 @@
+{
+  "events": [
+    {
+      "id": 7890125470,
+      "title": "Zelle API - HTTP 429 Rate Limit Cascade",
+      "text": "Zelle processor receiving 429 from Fedwire API: 59.2% of requests rate-limited. Retry storm in progress.",
+      "date_happened": 1704700134,
+      "priority": "normal",
+      "alert_type": "error",
+      "source_type_name": "API Gateway",
+      "tags": [
+        "service:api-gateway", "env:prod",
+        "severity:P1", "alert_id:ALT-20240108-020"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890125470",
+      "resource": "api-gateway",
+      "host": "kong-prod-02",
+      "internal_id": "ALT-20240108-020",
+      "severity": "P1",
+      "http_429_rate": 59.2
+    },
+    {
+      "id": 7890125471,
+      "title": "RTP Payments - Fedwire Rate Limit Exceeded",
+      "text": "RTP processor: Fedwire API returning 429 for 64.8% of requests. Request volume 10x baseline.",
+      "date_happened": 1704700139,
+      "priority": "normal",
+      "alert_type": "error",
+      "source_type_name": "API Gateway",
+      "tags": [
+        "service:api-gateway", "env:prod",
+        "severity:P1", "alert_id:ALT-20240108-021"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890125471",
+      "resource": "api-gateway",
+      "host": "kong-prod-02",
+      "internal_id": "ALT-20240108-021",
+      "severity": "P1"
+    },
+    {
+      "id": 7890125472,
+      "title": "DNS Resolution Anomaly - fedwire-api.prod.internal",
+      "text": "30% of DNS queries for fedwire-api.prod.internal resolving to legacy endpoint 10.8.42.100 (decommissioned). Expected: 10.14.20.50",
+      "date_happened": 1704699884,
+      "priority": "normal",
+      "alert_type": "warning",
+      "source_type_name": "CoreDNS",
+      "tags": [
+        "service:dns-service", "env:prod",
+        "severity:P1", "alert_id:ALT-20240108-022"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890125472",
+      "resource": "dns-service",
+      "host": "coredns-prod-02",
+      "internal_id": "ALT-20240108-022",
+      "severity": "P1",
+      "misrouted_pct": 30
+    },
+    {
+      "id": 7890125473,
+      "title": "Fedwire API Request Volume Spike",
+      "text": "Fedwire API request volume at 10x normal baseline. Retry amplification from downstream errors suspected.",
+      "date_happened": 1704700124,
+      "priority": "normal",
+      "alert_type": "warning",
+      "source_type_name": "Fedwire Partner Monitoring",
+      "tags": [
+        "service:api-gateway", "env:prod",
+        "severity:P2", "alert_id:ALT-20240108-023"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890125473",
+      "resource": "api-gateway",
+      "host": "kong-prod-02",
+      "internal_id": "ALT-20240108-023",
+      "severity": "P2"
+    }
+  ],
+  "status": "ok"
+}

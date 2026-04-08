@@ -1,0 +1,200 @@
+[
+  {
+    "id": 87654321,
+    "name": "ACH Success Rate",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:payment.transaction.success_rate{payment_type:ACH} < 95",
+    "message": "ACH success rate {{value}} below threshold {{threshold}}. @pagerduty-payments-oncall",
+    "overall_state": "OK",
+    "overall_state_modified": "2024-01-08T10:00:00Z",
+    "options": {
+      "thresholds": { "critical": 95.0, "warning": 98.0 },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "evaluation_delay": 60
+    },
+    "tags": ["service:ach-processor", "env:prod", "team:payments"],
+    "creator": { "email": "platform-eng@payments.internal", "handle": "platform-eng" },
+    "created": "2023-06-01T09:00:00Z",
+    "modified": "2023-11-15T14:30:00Z",
+    "multi": false,
+    "current_value": "99.2%",
+    "threshold_display": ">95%"
+  },
+  {
+    "id": 87654322,
+    "name": "RTP Success Rate",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:payment.transaction.success_rate{payment_type:RTP} < 95",
+    "message": "RTP success rate {{value}} below threshold {{threshold}}. @pagerduty-payments-oncall",
+    "overall_state": "OK",
+    "overall_state_modified": "2024-01-08T10:00:00Z",
+    "options": {
+      "thresholds": { "critical": 95.0, "warning": 98.0 },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "evaluation_delay": 60
+    },
+    "tags": ["service:rtp-processor", "env:prod", "team:payments"],
+    "creator": { "email": "platform-eng@payments.internal", "handle": "platform-eng" },
+    "created": "2023-06-01T09:00:00Z",
+    "modified": "2023-11-15T14:30:00Z",
+    "multi": false,
+    "current_value": "99.5%",
+    "threshold_display": ">95%"
+  },
+  {
+    "id": 87654323,
+    "name": "Zelle Success Rate",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:payment.transaction.success_rate{payment_type:Zelle} < 95",
+    "message": "Zelle success rate {{value}} below threshold {{threshold}}. @pagerduty-payments-oncall",
+    "overall_state": "OK",
+    "overall_state_modified": "2024-01-08T10:00:00Z",
+    "options": {
+      "thresholds": { "critical": 95.0, "warning": 98.0 },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "evaluation_delay": 60
+    },
+    "tags": ["service:zelle-processor", "env:prod", "team:payments"],
+    "creator": { "email": "platform-eng@payments.internal", "handle": "platform-eng" },
+    "created": "2023-06-01T09:00:00Z",
+    "modified": "2023-11-15T14:30:00Z",
+    "multi": false,
+    "current_value": "99.1%",
+    "threshold_display": ">95%"
+  },
+  {
+    "id": 87654324,
+    "name": "Wire Success Rate",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:payment.transaction.success_rate{payment_type:Wire} < 95",
+    "message": "Wire success rate {{value}} below threshold {{threshold}}. @pagerduty-payments-oncall",
+    "overall_state": "OK",
+    "overall_state_modified": "2024-01-08T10:00:00Z",
+    "options": {
+      "thresholds": { "critical": 95.0, "warning": 98.0 },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "evaluation_delay": 60
+    },
+    "tags": ["service:wire-processor", "env:prod", "team:payments"],
+    "creator": { "email": "platform-eng@payments.internal", "handle": "platform-eng" },
+    "created": "2023-06-01T09:00:00Z",
+    "modified": "2023-11-15T14:30:00Z",
+    "multi": false,
+    "current_value": "98.8%",
+    "threshold_display": ">95%"
+  },
+  {
+    "id": 87654325,
+    "name": "payment-gateway TLS cert",
+    "type": "metric alert",
+    "query": "min(last_5m):min:tls.cert.days_to_expiry{service:payment-gateway} < 7",
+    "message": "TLS certificate for payment-gateway expires in {{value}} days. @pagerduty-payments-oncall",
+    "overall_state": "OK",
+    "overall_state_modified": "2024-01-08T10:00:00Z",
+    "options": {
+      "thresholds": { "critical": 7.0, "warning": 30.0 },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "evaluation_delay": 60
+    },
+    "tags": ["service:payment-gateway", "env:prod", "team:platform"],
+    "creator": { "email": "platform-eng@payments.internal", "handle": "platform-eng" },
+    "created": "2023-06-01T09:00:00Z",
+    "modified": "2023-11-15T14:30:00Z",
+    "multi": false,
+    "current_value": "90d to expiry",
+    "threshold_display": ">7d"
+  },
+  {
+    "id": 87654326,
+    "name": "WIRE.OUTBOUND queue depth",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:mq.queue.depth_pct{queue:WIRE.OUTBOUND.PROD} > 85",
+    "message": "MQ queue WIRE.OUTBOUND.PROD depth at {{value}}%. @pagerduty-payments-oncall",
+    "overall_state": "OK",
+    "overall_state_modified": "2024-01-08T10:00:00Z",
+    "options": {
+      "thresholds": { "critical": 85.0, "warning": 70.0 },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "evaluation_delay": 60
+    },
+    "tags": ["service:mq-service", "env:prod", "team:platform"],
+    "creator": { "email": "platform-eng@payments.internal", "handle": "platform-eng" },
+    "created": "2023-06-01T09:00:00Z",
+    "modified": "2023-11-15T14:30:00Z",
+    "multi": false,
+    "current_value": "12.4%",
+    "threshold_display": "<85%"
+  },
+  {
+    "id": 87654327,
+    "name": "wire-db connection pool",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:db.connection_pool.used_pct{db:wire-db-cluster-prod} > 90",
+    "message": "wire-db connection pool at {{value}}%. @pagerduty-payments-oncall",
+    "overall_state": "OK",
+    "overall_state_modified": "2024-01-08T10:00:00Z",
+    "options": {
+      "thresholds": { "critical": 90.0, "warning": 80.0 },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "evaluation_delay": 60
+    },
+    "tags": ["service:db-cluster", "env:prod", "team:platform"],
+    "creator": { "email": "platform-eng@payments.internal", "handle": "platform-eng" },
+    "created": "2023-06-01T09:00:00Z",
+    "modified": "2023-11-15T14:30:00Z",
+    "multi": false,
+    "current_value": "28.4%",
+    "threshold_display": "<90%"
+  },
+  {
+    "id": 87654328,
+    "name": "Fedwire API 429 rate",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:api.gateway.http_429_rate{api:fedwire-api} > 5",
+    "message": "Fedwire API 429 rate at {{value}}%. @pagerduty-payments-oncall",
+    "overall_state": "OK",
+    "overall_state_modified": "2024-01-08T10:00:00Z",
+    "options": {
+      "thresholds": { "critical": 5.0, "warning": 1.0 },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "evaluation_delay": 60
+    },
+    "tags": ["service:api-gateway", "env:prod", "team:platform"],
+    "creator": { "email": "platform-eng@payments.internal", "handle": "platform-eng" },
+    "created": "2023-06-01T09:00:00Z",
+    "modified": "2023-11-15T14:30:00Z",
+    "multi": false,
+    "current_value": "0.1%",
+    "threshold_display": "<5%"
+  },
+  {
+    "id": 87654329,
+    "name": "DNS resolution accuracy",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:dns.resolution_accuracy{service:fedwire-api} < 100",
+    "message": "DNS resolution accuracy for fedwire-api at {{value}}%. @pagerduty-payments-oncall",
+    "overall_state": "OK",
+    "overall_state_modified": "2024-01-08T10:00:00Z",
+    "options": {
+      "thresholds": { "critical": 95.0, "warning": 99.0 },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "evaluation_delay": 60
+    },
+    "tags": ["service:dns-service", "env:prod", "team:netops"],
+    "creator": { "email": "platform-eng@payments.internal", "handle": "platform-eng" },
+    "created": "2023-06-01T09:00:00Z",
+    "modified": "2023-11-15T14:30:00Z",
+    "multi": false,
+    "current_value": "100%",
+    "threshold_display": "100%"
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "check": "api_gateway.can_connect",
+      "host_name": "kong-prod-01",
+      "status": 2,
+      "timestamp": 1704700319,
+      "message": "429 rate: 62.0%",
+      "tags": [
+        "service:api-gateway", "env:prod", "version:Kong 3.4.1",
+        "instances:4", "uptime_pct:99.98"
+      ],
+      "service_key": "api-gateway",
+      "status_label": "CRITICAL",
+      "key_metric": "429 rate: 62.0%"
+    },
+    {
+      "check": "dns_service.resolves",
+      "host_name": "coredns-prod-01",
+      "status": 1,
+      "timestamp": 1704700324,
+      "message": "Misrouted: 30% to legacy",
+      "tags": [
+        "service:dns-service", "env:prod", "version:CoreDNS 1.11.1",
+        "instances:3", "uptime_pct:100.0"
+      ],
+      "service_key": "dns-service",
+      "status_label": "WARNING",
+      "key_metric": "Misrouted: 30% to legacy"
+    }
+  ]
+}

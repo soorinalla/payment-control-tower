@@ -1,0 +1,56 @@
+{
+  "status": "ok",
+  "res_type": "time_series",
+  "from_date": 1704700000000,
+  "to_date": 1704703600000,
+  "query": "avg:payment.transaction.success_rate{*} by {payment_type}",
+  "series": [
+    {
+      "metric": "payment.transaction.success_rate",
+      "display_name": "ACH Success Rate",
+      "scope": "payment_type:ACH,env:prod",
+      "expression": "avg:payment.transaction.success_rate{payment_type:ACH}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 12.3]],
+      "attributes": {
+        "payment_type": "ACH",
+        "volume_1h": 14820,
+        "tps": 5.1,
+        "avg_latency_ms": 8500,
+        "p99_latency_ms": 15000,
+        "error_rate": 87.7,
+        "error_breakdown": {
+          "SSL_HANDSHAKE_FAILURE": 82.4,
+          "CONNECTION_TIMEOUT": 5.3,
+          "OTHER": 0.0
+        }
+      }
+    },
+    {
+      "metric": "tls.cert.days_to_expiry",
+      "display_name": "payment-gateway TLS Cert Expiry",
+      "scope": "service:payment-gateway,env:prod",
+      "expression": "min:tls.cert.days_to_expiry{service:payment-gateway}",
+      "unit": [{"family": "time", "scale_factor": 86400, "name": "day", "short_name": "d", "id": 5}],
+      "aggr": "min",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, -0.09]],
+      "attributes": {
+        "service": "payment-gateway",
+        "cert_subject": "CN=payment-gateway.prod.internal",
+        "cert_issuer": "InternalCA-G2",
+        "days_to_expiry": -0.09,
+        "valid_to": "2024-01-08T11:06:00Z",
+        "status": "EXPIRED",
+        "renewal_status": "FAILED",
+        "renewal_error": "PermissionDenied: /etc/ssl/certs/renew.sh (errno 13). Last successful renewal: 275d ago.",
+        "days_overdue": 0,
+        "hours_overdue": 2
+      }
+    }
+  ]
+}

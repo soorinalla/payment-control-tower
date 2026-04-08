@@ -1,0 +1,81 @@
+{
+  "events": [
+    {
+      "id": 7890124460,
+      "title": "IBM MQ Queue Depth Critical - WIRE.OUTBOUND.PROD",
+      "text": "Queue WIRE.OUTBOUND.PROD at 95.4% capacity (9,540/10,000 messages). New enqueues being rejected.",
+      "date_happened": 1704700034,
+      "priority": "normal",
+      "alert_type": "error",
+      "source_type_name": "IBM MQ",
+      "tags": [
+        "service:mq-service", "env:prod",
+        "severity:P1", "alert_id:ALT-20240108-010"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890124460",
+      "resource": "mq-service",
+      "host": "mq-manager-prod-01",
+      "internal_id": "ALT-20240108-010",
+      "severity": "P1",
+      "queue_name": "WIRE.OUTBOUND.PROD",
+      "queue_depth_pct": 95.4
+    },
+    {
+      "id": 7890124461,
+      "title": "Wire Transfer Processing Latency > 45s",
+      "text": "Wire transfer avg latency 45,230ms (SLA: 3,000ms). 2,178 transfers in PENDING state.",
+      "date_happened": 1704700094,
+      "priority": "normal",
+      "alert_type": "error",
+      "source_type_name": "Datadog APM",
+      "tags": [
+        "service:wire-processor", "env:prod",
+        "severity:P1", "alert_id:ALT-20240108-011"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890124461",
+      "resource": "wire-processor",
+      "host": "wire-processor-prod-01",
+      "internal_id": "ALT-20240108-011",
+      "severity": "P1"
+    },
+    {
+      "id": 7890124462,
+      "title": "DB Connection Pool Exhausted - wire-db-cluster-prod",
+      "text": "PostgreSQL connection pool at 100% (500/500). New connection requests timing out after 120s.",
+      "date_happened": 1704700014,
+      "priority": "normal",
+      "alert_type": "error",
+      "source_type_name": "PgBouncer",
+      "tags": [
+        "service:db-cluster", "env:prod",
+        "severity:P1", "alert_id:ALT-20240108-012"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890124462",
+      "resource": "db-cluster",
+      "host": "pgbouncer-prod-01",
+      "internal_id": "ALT-20240108-012",
+      "severity": "P1",
+      "connections_used": 500,
+      "connections_max": 500
+    },
+    {
+      "id": 7890124463,
+      "title": "Wire Consumer Group Lag Increasing",
+      "text": "Consumer group wire-processor-consumers lag: 8,940 messages, increasing at 120 msg/sec",
+      "date_happened": 1704700054,
+      "priority": "normal",
+      "alert_type": "warning",
+      "source_type_name": "IBM MQ",
+      "tags": [
+        "service:mq-service", "env:prod",
+        "severity:P2", "alert_id:ALT-20240108-013"
+      ],
+      "url": "https://app.datadoghq.com/event/stream?id=7890124463",
+      "resource": "mq-service",
+      "host": "mq-manager-prod-01",
+      "internal_id": "ALT-20240108-013",
+      "severity": "P2"
+    }
+  ],
+  "status": "ok"
+}

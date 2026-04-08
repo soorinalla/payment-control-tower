@@ -1,0 +1,82 @@
+{
+  "status": "ok",
+  "res_type": "time_series",
+  "from_date": 1704700000000,
+  "to_date": 1704703600000,
+  "query": "avg:payment.transaction.success_rate{*} by {payment_type}",
+  "series": [
+    {
+      "metric": "payment.transaction.success_rate",
+      "display_name": "Wire Success Rate",
+      "scope": "payment_type:Wire,env:prod",
+      "expression": "avg:payment.transaction.success_rate{payment_type:Wire}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 23.7]],
+      "attributes": {
+        "payment_type": "Wire",
+        "volume_1h": 2180,
+        "tps": 1.2,
+        "avg_latency_ms": 45000,
+        "p99_latency_ms": 120000,
+        "error_rate": 76.3,
+        "error_breakdown": {
+          "QUEUE_TIMEOUT": 58.1,
+          "CONSUMER_UNAVAILABLE": 14.6,
+          "DB_CONNECTION_TIMEOUT": 3.6
+        }
+      }
+    },
+    {
+      "metric": "mq.queue.depth_pct",
+      "display_name": "WIRE.OUTBOUND.PROD Queue Depth %",
+      "scope": "queue:WIRE.OUTBOUND.PROD,env:prod",
+      "expression": "avg:mq.queue.depth_pct{queue:WIRE.OUTBOUND.PROD}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 95.4]],
+      "attributes": {
+        "queue_name": "WIRE.OUTBOUND.PROD",
+        "queue_depth": 9540,
+        "queue_capacity": 10000,
+        "depth_pct": 95.4,
+        "enqueue_rate": 6.1,
+        "dequeue_rate": 0.8,
+        "consumer_count": 12,
+        "consumer_lag": 8940,
+        "consumer_health": "DEGRADED - DB connections exhausted",
+        "oldest_message_age_sec": 43800,
+        "status": "CRITICAL"
+      }
+    },
+    {
+      "metric": "db.connection_pool.used_pct",
+      "display_name": "wire-db Connection Pool Used %",
+      "scope": "db:wire-db-cluster-prod,env:prod",
+      "expression": "avg:db.connection_pool.used_pct{db:wire-db-cluster-prod}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 100.0]],
+      "attributes": {
+        "db_name": "wire-db-cluster-prod",
+        "connection_pool_used": 500,
+        "connection_pool_max": 500,
+        "connection_pool_pct": 100.0,
+        "avg_query_time_ms": 118000,
+        "active_queries": 500,
+        "idle_connections": 0,
+        "waiting_connections": 1240,
+        "connect_timeout_ms": 120000,
+        "timeout_change": "2s \u2192 120s (deployed CHG-2024-0108-WIRE-003)",
+        "pool_exhaustion_cause": "High connect_timeout prevents fast-fail; connections pile up",
+        "status": "CRITICAL"
+      }
+    }
+  ]
+}

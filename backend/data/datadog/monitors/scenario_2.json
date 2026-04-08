@@ -1,0 +1,26 @@
+[
+  {
+    "id": 87654324,
+    "name": "Wire Success Rate",
+    "overall_state": "CRITICAL",
+    "overall_state_modified": "2024-01-08T12:40:00Z",
+    "current_value": "23.7%",
+    "threshold_display": ">95%"
+  },
+  {
+    "id": 87654326,
+    "name": "WIRE.OUTBOUND queue depth",
+    "overall_state": "CRITICAL",
+    "overall_state_modified": "2024-01-08T12:38:00Z",
+    "current_value": "95.4%",
+    "threshold_display": "<85%"
+  },
+  {
+    "id": 87654327,
+    "name": "wire-db connection pool",
+    "overall_state": "CRITICAL",
+    "overall_state_modified": "2024-01-08T12:35:00Z",
+    "current_value": "100%",
+    "threshold_display": "<90%"
+  }
+]

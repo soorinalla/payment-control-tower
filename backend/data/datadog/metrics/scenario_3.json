@@ -1,0 +1,80 @@
+{
+  "status": "ok",
+  "res_type": "time_series",
+  "from_date": 1704700000000,
+  "to_date": 1704703600000,
+  "query": "avg:payment.transaction.success_rate{*} by {payment_type}",
+  "series": [
+    {
+      "metric": "payment.transaction.success_rate",
+      "display_name": "Zelle Success Rate",
+      "scope": "payment_type:Zelle,env:prod",
+      "expression": "avg:payment.transaction.success_rate{payment_type:Zelle}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 31.4]],
+      "attributes": {
+        "payment_type": "Zelle",
+        "volume_1h": 9210,
+        "tps": 8.1,
+        "avg_latency_ms": 3200,
+        "p99_latency_ms": 9000,
+        "error_rate": 68.6,
+        "error_breakdown": {
+          "HTTP_429_RATE_LIMITED": 59.2,
+          "HTTP_503_SERVICE_UNAVAILABLE": 9.4
+        }
+      }
+    },
+    {
+      "metric": "payment.transaction.success_rate",
+      "display_name": "RTP Success Rate",
+      "scope": "payment_type:RTP,env:prod",
+      "expression": "avg:payment.transaction.success_rate{payment_type:RTP}",
+      "unit": [{"family": "percentage", "scale_factor": 1, "name": "percent", "short_name": "%", "id": 17}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 28.9]],
+      "attributes": {
+        "payment_type": "RTP",
+        "volume_1h": 6340,
+        "tps": 5.1,
+        "avg_latency_ms": 4100,
+        "p99_latency_ms": 12000,
+        "error_rate": 71.1,
+        "error_breakdown": {
+          "HTTP_429_RATE_LIMITED": 64.8,
+          "HTTP_503_SERVICE_UNAVAILABLE": 6.3
+        }
+      }
+    },
+    {
+      "metric": "api.gateway.rps",
+      "display_name": "Fedwire API RPS",
+      "scope": "api:fedwire-api,env:prod",
+      "expression": "avg:api.gateway.rps{api:fedwire-api}",
+      "unit": [{"family": "fraction", "scale_factor": 1, "name": "request", "short_name": "req/s", "id": 1}],
+      "aggr": "avg",
+      "length": 1,
+      "interval": 300,
+      "pointlist": [[1704700334000, 48200]],
+      "attributes": {
+        "api_name": "fedwire-api",
+        "rps": 48200,
+        "success_rate": 32.1,
+        "http_429_rate": 62.0,
+        "http_5xx_rate": 5.9,
+        "avg_latency_ms": 3400,
+        "p99_latency_ms": 9000,
+        "rate_limit_quota": 5000,
+        "rate_limit_used_pct": 999.9,
+        "retry_amplification_factor": 10.2,
+        "root_cause_hint": "30% of requests misrouted to legacy endpoint; downstream errors trigger retries",
+        "status": "CRITICAL"
+      }
+    }
+  ]
+}

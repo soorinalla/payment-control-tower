@@ -1,0 +1,34 @@
+[
+  {
+    "id": 87654322,
+    "name": "RTP Success Rate",
+    "overall_state": "CRITICAL",
+    "overall_state_modified": "2024-01-08T12:10:00Z",
+    "current_value": "28.9%",
+    "threshold_display": ">95%"
+  },
+  {
+    "id": 87654323,
+    "name": "Zelle Success Rate",
+    "overall_state": "CRITICAL",
+    "overall_state_modified": "2024-01-08T12:10:00Z",
+    "current_value": "31.4%",
+    "threshold_display": ">95%"
+  },
+  {
+    "id": 87654328,
+    "name": "Fedwire API 429 rate",
+    "overall_state": "CRITICAL",
+    "overall_state_modified": "2024-01-08T12:10:00Z",
+    "current_value": "62.0%",
+    "threshold_display": "<5%"
+  },
+  {
+    "id": 87654329,
+    "name": "DNS resolution accuracy",
+    "overall_state": "WARN",
+    "overall_state_modified": "2024-01-08T12:01:00Z",
+    "current_value": "70% (30% misrouted)",
+    "threshold_display": "100%"
+  }
+]

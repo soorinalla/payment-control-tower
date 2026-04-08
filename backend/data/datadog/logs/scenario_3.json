@@ -1,0 +1,136 @@
+{
+  "data": [
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS301",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T11:58:00.000Z",
+        "status": "info",
+        "message": "Network change NET-2024-0108: DNS record update for fedwire-api.prod.internal applied. Propagation may take up to 10 minutes.",
+        "service": "network-ops",
+        "host": "terraform-runner-prod",
+        "source": "terraform",
+        "env": "prod",
+        "version": "v1.6.0",
+        "tags": ["env:prod", "service:network-ops", "team:netops"],
+        "attributes": {
+          "level": "INFO",
+          "pod": "terraform-runner-prod",
+          "namespace": "infra",
+          "change_id": "CHG-2024-0108-DNS-007"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS302",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T12:01:20.000Z",
+        "status": "warn",
+        "message": "Stale cache entry for fedwire-api.prod.internal: 30% of queries still resolving to 10.8.42.100 (legacy, decommissioned at 09:00)",
+        "service": "dns-service",
+        "host": "coredns-prod-02",
+        "source": "coredns",
+        "env": "prod",
+        "version": "CoreDNS 1.11.1",
+        "tags": ["env:prod", "service:dns-service", "team:netops"],
+        "attributes": {
+          "level": "WARN",
+          "pod": "coredns-prod-02",
+          "namespace": "kube-system",
+          "trace_id": "5e6f7a8b-9c0d-1e2f-3a4b-5c6d7e8f9a0b"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS303",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T12:04:40.000Z",
+        "status": "error",
+        "message": "HTTP 403 from 10.8.42.100 (fedwire-api legacy): endpoint decommissioned. Request routing error.",
+        "service": "zelle-processor",
+        "host": "zelle-proc-prod-03",
+        "source": "java",
+        "env": "prod",
+        "version": "v1.9.2",
+        "tags": ["env:prod", "service:zelle-processor", "team:payments"],
+        "attributes": {
+          "level": "ERROR",
+          "pod": "zelle-proc-prod-03",
+          "namespace": "payments",
+          "trace_id": "6f7a8b9c-0d1e-2f3a-4b5c-6d7e8f9a0b1c"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS304",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T12:07:20.000Z",
+        "status": "error",
+        "message": "Retry logic triggered: 3 retries for TXN-ZELLE-20240108-029847. All retries hitting fedwire-api. Compounding volume.",
+        "service": "zelle-processor",
+        "host": "zelle-proc-prod-03",
+        "source": "java",
+        "env": "prod",
+        "version": "v1.9.2",
+        "tags": ["env:prod", "service:zelle-processor", "team:payments"],
+        "attributes": {
+          "level": "ERROR",
+          "pod": "zelle-proc-prod-03",
+          "namespace": "payments",
+          "transaction_id": "TXN-ZELLE-20240108-029847"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS305",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T12:10:00.000Z",
+        "status": "critical",
+        "message": "Fedwire API rate limit triggered: returning HTTP 429 to all callers. Request volume: 48,200 RPS (10x normal baseline of 4,820 RPS). Retry amplification detected.",
+        "service": "api-gateway",
+        "host": "kong-prod-02",
+        "source": "kong",
+        "env": "prod",
+        "version": "Kong 3.4.1",
+        "tags": ["env:prod", "service:api-gateway", "team:platform"],
+        "attributes": {
+          "level": "CRITICAL",
+          "pod": "kong-prod-02",
+          "namespace": "api-gateway",
+          "trace_id": "7a8b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d"
+        }
+      }
+    },
+    {
+      "id": "AAAAAWgN8Xwgr1jXZFS306",
+      "type": "log",
+      "attributes": {
+        "timestamp": "2024-01-08T12:12:40.000Z",
+        "status": "error",
+        "message": "HTTP 429 received from fedwire-api.prod.internal. Applying exponential backoff. Current retry queue: 12,840 transactions.",
+        "service": "rtp-processor",
+        "host": "rtp-proc-prod-01",
+        "source": "java",
+        "env": "prod",
+        "version": "v2.3.1",
+        "tags": ["env:prod", "service:rtp-processor", "team:payments"],
+        "attributes": {
+          "level": "ERROR",
+          "pod": "rtp-proc-prod-01",
+          "namespace": "payments",
+          "trace_id": "8b9c0d1e-2f3a-4b5c-6d7e-8f9a0b1c2d3e"
+        }
+      }
+    }
+  ],
+  "meta": {
+    "page": { "after": "eyJhZnRlciI6IkFRQUFBV2dOOFh3Z3Ix..." },
+    "elapsed": 143,
+    "status": "done",
+    "request_id": "MWlFUjVlTHZURVJCNkhsWS"
+  }
+}

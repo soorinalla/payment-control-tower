@@ -1,0 +1,18 @@
+[
+  {
+    "id": 87654321,
+    "name": "ACH Success Rate",
+    "overall_state": "CRITICAL",
+    "overall_state_modified": "2024-01-08T13:10:00Z",
+    "current_value": "12.3%",
+    "threshold_display": ">95%"
+  },
+  {
+    "id": 87654325,
+    "name": "payment-gateway TLS cert",
+    "overall_state": "CRITICAL",
+    "overall_state_modified": "2024-01-08T13:06:00Z",
+    "current_value": "EXPIRED (2h ago)",
+    "threshold_display": ">7d"
+  }
+]

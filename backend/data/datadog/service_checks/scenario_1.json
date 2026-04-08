@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "check": "payment_gateway.can_connect",
+      "host_name": "payment-gateway-prod-01",
+      "status": 2,
+      "timestamp": 1704700334,
+      "message": "SSL failures: 87.7%",
+      "tags": [
+        "service:payment-gateway", "env:prod", "version:v2.14.1",
+        "instances:3", "uptime_pct:99.97"
+      ],
+      "service_key": "payment-gateway",
+      "status_label": "CRITICAL",
+      "key_metric": "SSL failures: 87.7%"
+    },
+    {
+      "check": "cert_manager.certificate_valid",
+      "host_name": "cert-manager-7d9b4c-x8vqp",
+      "status": 2,
+      "timestamp": 1704700274,
+      "message": "Certs valid: 46/47 (1 EXPIRED)",
+      "tags": [
+        "service:cert-manager", "env:prod", "version:cert-manager v1.14.2",
+        "instances:1", "uptime_pct:99.95"
+      ],
+      "service_key": "cert-manager",
+      "status_label": "CRITICAL",
+      "key_metric": "Certs valid: 46/47 (1 EXPIRED)"
+    }
+  ]
+}

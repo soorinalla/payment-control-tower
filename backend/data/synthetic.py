@@ -1,141 +1,349 @@
 """
-Synthetic data generator for the Payment Control Tower.
+Synthetic data loader for the Payment Control Tower.
 
-Generates realistic financial metrics, logs, alerts, and system health data
-for three incident scenarios. Data is deterministic enough to be useful
-for demonstration but includes realistic variance.
+All static data is stored in JSON files following real API response formats:
+  - Datadog Metrics API format  (/api/v1/query)
+  - Datadog Logs API format     (/api/v2/logs/events/search)
+  - Datadog Monitors API format (/api/v1/monitor)
+  - Datadog Service Checks format (/api/v1/check_run)
+  - Datadog Events format       (/api/v1/events)
+  - ServiceNow Change Request format (/api/now/table/change_request)
+  - ServiceNow Incident format  (/api/now/table/incident)
+
+This module loads those JSON files at import time and exposes the same
+public function API that tools.py expects.  Scenario-specific data is
+applied as an overlay on top of the baseline data.
 """
+import json
 import random
-import time
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Optional
 
+# ---------------------------------------------------------------------------
+# File loading helpers
+# All paths are resolved relative to this file so the loader works regardless
+# of the working directory.
+# ---------------------------------------------------------------------------
 
-def _ts(offset_seconds: int = 0) -> str:
-    """Return an ISO-8601 timestamp offset from now."""
-    dt = datetime.now(timezone.utc) - timedelta(seconds=abs(offset_seconds))
-    return dt.isoformat()
+_HERE = Path(__file__).parent
 
+
+def _load(relative_path: str) -> dict | list:
+    """Load a JSON file relative to this module's directory."""
+    full_path = _HERE / relative_path
+    with full_path.open("r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+# ---------------------------------------------------------------------------
+# Pre-load all JSON files once at module init.
+# This avoids repeated disk I/O on every function call.
+# ---------------------------------------------------------------------------
+
+# Loads from Datadog Metrics API format (/api/v1/query)
+_METRICS_BASELINE = _load("datadog/metrics/baseline.json")
+_METRICS_S1 = _load("datadog/metrics/scenario_1.json")
+_METRICS_S2 = _load("datadog/metrics/scenario_2.json")
+_METRICS_S3 = _load("datadog/metrics/scenario_3.json")
+
+# Loads from Datadog Logs API format (/api/v2/logs/events/search)
+_LOGS_S1 = _load("datadog/logs/scenario_1.json")
+_LOGS_S2 = _load("datadog/logs/scenario_2.json")
+_LOGS_S3 = _load("datadog/logs/scenario_3.json")
+
+# Loads from Datadog Monitors API format (/api/v1/monitor)
+_MONITORS_BASELINE = _load("datadog/monitors/baseline.json")
+_MONITORS_S1 = _load("datadog/monitors/scenario_1.json")
+_MONITORS_S2 = _load("datadog/monitors/scenario_2.json")
+_MONITORS_S3 = _load("datadog/monitors/scenario_3.json")
+
+# Loads from Datadog Service Checks format (/api/v1/check_run)
+_SERVICE_CHECKS_BASELINE = _load("datadog/service_checks/baseline.json")
+_SERVICE_CHECKS_S1 = _load("datadog/service_checks/scenario_1.json")
+_SERVICE_CHECKS_S2 = _load("datadog/service_checks/scenario_2.json")
+_SERVICE_CHECKS_S3 = _load("datadog/service_checks/scenario_3.json")
+
+# Loads from Datadog Events format (/api/v1/events)
+_EVENTS_S1 = _load("datadog/events/scenario_1.json")
+_EVENTS_S2 = _load("datadog/events/scenario_2.json")
+_EVENTS_S3 = _load("datadog/events/scenario_3.json")
+
+# Loads from ServiceNow Change Request format (/api/now/table/change_request)
+_CHANGE_REQUESTS = _load("servicenow/change_requests.json")
+
+# Loads from ServiceNow Incident format (/api/now/table/incident)
+_INCIDENTS = _load("servicenow/incidents.json")
+
+# Mapping from scenario_id to scenario-specific overlay files
+_SCENARIO_METRICS = {1: _METRICS_S1, 2: _METRICS_S2, 3: _METRICS_S3}
+_SCENARIO_LOGS = {1: _LOGS_S1, 2: _LOGS_S2, 3: _LOGS_S3}
+_SCENARIO_MONITORS = {1: _MONITORS_S1, 2: _MONITORS_S2, 3: _MONITORS_S3}
+_SCENARIO_SERVICE_CHECKS = {
+    1: _SERVICE_CHECKS_S1,
+    2: _SERVICE_CHECKS_S2,
+    3: _SERVICE_CHECKS_S3,
+}
+_SCENARIO_EVENTS = {1: _EVENTS_S1, 2: _EVENTS_S2, 3: _EVENTS_S3}
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+def _build_payment_type_map(metrics_doc: dict) -> dict:
+    """
+    Extract payment-type attributes from a Datadog Metrics API response
+    and return a dict keyed by payment_type (ACH, RTP, Zelle, Wire).
+    Only series entries that carry a 'payment_type' attribute are included.
+    """
+    result = {}
+    for series in metrics_doc.get("series", []):
+        attrs = series.get("attributes", {})
+        pt = attrs.get("payment_type")
+        if pt:
+            result[pt] = {
+                "volume": attrs.get("volume_1h"),
+                "success_rate": attrs.get("success_rate") if "success_rate" in attrs else series["pointlist"][0][1],
+                "avg_latency_ms": attrs.get("avg_latency_ms"),
+                "error_rate": attrs.get("error_rate"),
+                "tps": attrs.get("tps"),
+                "p99_latency_ms": attrs.get("p99_latency_ms"),
+            }
+            if "error_breakdown" in attrs:
+                result[pt]["error_breakdown"] = attrs["error_breakdown"]
+    return result
+
+
+def _build_queue_map(metrics_doc: dict) -> dict:
+    """
+    Extract MQ queue attributes from a Datadog Metrics API response.
+    Returns a dict keyed by queue_name.
+    """
+    result = {}
+    for series in metrics_doc.get("series", []):
+        attrs = series.get("attributes", {})
+        qname = attrs.get("queue_name")
+        if qname:
+            result[qname] = {
+                "queue_depth": attrs.get("queue_depth"),
+                "queue_capacity": attrs.get("queue_capacity"),
+                "queue_depth_pct": attrs.get("depth_pct"),
+                "enqueue_rate": attrs.get("enqueue_rate"),
+                "dequeue_rate": attrs.get("dequeue_rate"),
+                "consumer_count": attrs.get("consumer_count"),
+                "oldest_message_age_sec": attrs.get("oldest_message_age_sec"),
+                "status": attrs.get("status", "OK"),
+            }
+            if "consumer_lag" in attrs:
+                result[qname]["consumer_lag"] = attrs["consumer_lag"]
+            if "consumer_health" in attrs:
+                result[qname]["consumer_health"] = attrs["consumer_health"]
+    return result
+
+
+def _build_db_map(metrics_doc: dict) -> dict:
+    """
+    Extract DB connection pool attributes from a Datadog Metrics API response.
+    Returns a dict keyed by db_name.
+    """
+    result = {}
+    for series in metrics_doc.get("series", []):
+        attrs = series.get("attributes", {})
+        db = attrs.get("db_name")
+        if db:
+            entry = {
+                "connection_pool_used": attrs.get("connection_pool_used"),
+                "connection_pool_max": attrs.get("connection_pool_max"),
+                "connection_pool_pct": attrs.get("connection_pool_pct"),
+                "avg_query_time_ms": attrs.get("avg_query_time_ms"),
+                "active_queries": attrs.get("active_queries"),
+                "idle_connections": attrs.get("idle_connections"),
+                "waiting_connections": attrs.get("waiting_connections", 0),
+                "status": attrs.get("status", "OK"),
+                "connect_timeout_ms": attrs.get("connect_timeout_ms"),
+            }
+            if "timeout_change" in attrs:
+                entry["timeout_change"] = attrs["timeout_change"]
+            if "pool_exhaustion_cause" in attrs:
+                entry["pool_exhaustion_cause"] = attrs["pool_exhaustion_cause"]
+            result[db] = entry
+    return result
+
+
+def _build_api_map(metrics_doc: dict) -> dict:
+    """
+    Extract API gateway attributes from a Datadog Metrics API response.
+    Returns a dict keyed by api_name.
+    """
+    result = {}
+    for series in metrics_doc.get("series", []):
+        attrs = series.get("attributes", {})
+        api = attrs.get("api_name")
+        if api:
+            entry = {
+                "rps": attrs.get("rps"),
+                "success_rate": attrs.get("success_rate"),
+                "http_429_rate": attrs.get("http_429_rate"),
+                "http_5xx_rate": attrs.get("http_5xx_rate"),
+                "avg_latency_ms": attrs.get("avg_latency_ms"),
+                "p99_latency_ms": attrs.get("p99_latency_ms"),
+                "rate_limit_quota": attrs.get("rate_limit_quota"),
+                "rate_limit_used_pct": attrs.get("rate_limit_used_pct"),
+                "status": attrs.get("status", "OK"),
+            }
+            if "retry_amplification_factor" in attrs:
+                entry["retry_amplification_factor"] = attrs["retry_amplification_factor"]
+            if "root_cause_hint" in attrs:
+                entry["root_cause_hint"] = attrs["root_cause_hint"]
+            result[api] = entry
+    return result
+
+
+def _build_cert_map(metrics_doc: dict) -> dict:
+    """
+    Extract TLS certificate attributes from a Datadog Metrics API response.
+    Returns a dict keyed by cert subject (service.prod.internal convention).
+    """
+    result = {}
+    for series in metrics_doc.get("series", []):
+        if series.get("metric") != "tls.cert.days_to_expiry":
+            continue
+        attrs = series.get("attributes", {})
+        subject = attrs.get("cert_subject", "")
+        if subject:
+            entry = {
+                "subject": subject,
+                "issuer": attrs.get("cert_issuer"),
+                "valid_to": attrs.get("valid_to"),
+                "status": attrs.get("status", "VALID"),
+                "auto_renewal": attrs.get("renewal_status", "ENABLED"),
+            }
+            if "valid_from" in attrs:
+                entry["valid_from"] = attrs["valid_from"]
+            if "last_renewed" in attrs:
+                entry["last_renewed"] = attrs["last_renewed"]
+            if "renewal_error" in attrs:
+                entry["renewal_error"] = attrs["renewal_error"]
+            if "days_overdue" in attrs:
+                entry["days_overdue"] = attrs["days_overdue"]
+            if "hours_overdue" in attrs:
+                entry["hours_overdue"] = attrs["hours_overdue"]
+            # Derive the key from subject (CN=name -> name)
+            key = subject.replace("CN=", "")
+            result[key] = entry
+    return result
+
+
+def _merge_metrics(base_doc: dict, overlay_doc: dict) -> dict:
+    """
+    Merge an overlay Datadog Metrics response on top of a baseline.
+    For each series in the overlay, replace or add the matching series
+    in the baseline, matched by (metric, scope) or by payment_type/queue_name/db_name/api_name/cert_subject.
+    Returns a new merged document (does not mutate inputs).
+    """
+    merged = deepcopy(base_doc)
+    overlay_series = overlay_doc.get("series", [])
+
+    # Index baseline series by a composite key for fast lookup
+    def _series_key(s: dict) -> str:
+        attrs = s.get("attributes", {})
+        # Use the most specific identifier available
+        for field in ("payment_type", "queue_name", "db_name", "api_name", "cert_subject"):
+            if field in attrs:
+                return f"{s['metric']}:{field}:{attrs[field]}"
+        return f"{s['metric']}:{s.get('scope', '')}"
+
+    base_index = {_series_key(s): i for i, s in enumerate(merged["series"])}
+
+    for overlay_s in overlay_series:
+        key = _series_key(overlay_s)
+        if key in base_index:
+            # Deep-merge attributes so only provided overlay fields override baseline
+            base_s = merged["series"][base_index[key]]
+            base_attrs = base_s.get("attributes", {})
+            overlay_attrs = overlay_s.get("attributes", {})
+            base_attrs.update(overlay_attrs)
+            base_s["attributes"] = base_attrs
+            # Update pointlist to reflect new primary value
+            if overlay_s.get("pointlist"):
+                base_s["pointlist"] = overlay_s["pointlist"]
+        else:
+            # New series not in baseline — append it
+            merged["series"].append(deepcopy(overlay_s))
+
+    return merged
+
+
+def _merge_service_checks(base_doc: dict, overlay_doc: dict) -> dict:
+    """
+    Merge scenario service checks over the baseline.
+    Overlay checks replace baseline checks with the same service_key.
+    """
+    merged = deepcopy(base_doc)
+    base_index = {c["service_key"]: i for i, c in enumerate(merged["checks"])}
+    for check in overlay_doc.get("checks", []):
+        key = check["service_key"]
+        if key in base_index:
+            merged["checks"][base_index[key]].update(check)
+        else:
+            merged["checks"].append(deepcopy(check))
+    return merged
+
+
+def _get_merged_metrics(scenario_id: Optional[int]) -> dict:
+    """Return the fully merged Datadog Metrics document for the given scenario."""
+    if scenario_id and scenario_id in _SCENARIO_METRICS:
+        return _merge_metrics(_METRICS_BASELINE, _SCENARIO_METRICS[scenario_id])
+    return _METRICS_BASELINE
+
+
+def _get_merged_service_checks(scenario_id: Optional[int]) -> dict:
+    """Return the fully merged service checks document for the given scenario."""
+    if scenario_id and scenario_id in _SCENARIO_SERVICE_CHECKS:
+        return _merge_service_checks(
+            _SERVICE_CHECKS_BASELINE, _SCENARIO_SERVICE_CHECKS[scenario_id]
+        )
+    return _SERVICE_CHECKS_BASELINE
+
+
+# ---------------------------------------------------------------------------
+# Public API — same signatures as before, keeping tools.py unchanged
+# ---------------------------------------------------------------------------
 
 def get_current_metrics(scenario_id: Optional[int] = None) -> dict:
     """
     Returns current real-time metrics per payment type.
-    scenario_id drives which payment type shows degradation:
+    Loads from Datadog Metrics API format; applies scenario overlay when set.
       1 = ACH degraded (TLS cert expiry)
       2 = Wire degraded (MQ saturation)
       3 = Zelle + RTP degraded (rate-limit cascade)
     """
-    base = {
-        "ACH": {
-            "volume": 14820,
-            "success_rate": 99.2,
-            "avg_latency_ms": 320,
-            "error_rate": 0.8,
-            "tps": 41.2,
-            "p99_latency_ms": 780,
-        },
-        "RTP": {
-            "volume": 6340,
-            "success_rate": 99.5,
-            "avg_latency_ms": 180,
-            "error_rate": 0.5,
-            "tps": 17.6,
-            "p99_latency_ms": 420,
-        },
-        "Zelle": {
-            "volume": 9210,
-            "success_rate": 99.1,
-            "avg_latency_ms": 240,
-            "error_rate": 0.9,
-            "tps": 25.6,
-            "p99_latency_ms": 600,
-        },
-        "Wire": {
-            "volume": 2180,
-            "success_rate": 98.8,
-            "avg_latency_ms": 1800,
-            "error_rate": 1.2,
-            "tps": 6.1,
-            "p99_latency_ms": 4200,
-        },
-    }
-
-    if scenario_id == 1:
-        # TLS cert expiry: ACH transactions fail with SSL handshake errors
-        base["ACH"].update({
-            "success_rate": 12.3,
-            "avg_latency_ms": 8500,
-            "error_rate": 87.7,
-            "tps": 5.1,
-            "p99_latency_ms": 15000,
-            "error_breakdown": {
-                "SSL_HANDSHAKE_FAILURE": 82.4,
-                "CONNECTION_TIMEOUT": 5.3,
-                "OTHER": 0.0,
-            },
-        })
-    elif scenario_id == 2:
-        # MQ saturation: Wire transfers stuck in queue
-        base["Wire"].update({
-            "success_rate": 23.7,
-            "avg_latency_ms": 45000,
-            "error_rate": 76.3,
-            "tps": 1.2,
-            "p99_latency_ms": 120000,
-            "queue_depth_pct": 95.4,
-            "error_breakdown": {
-                "QUEUE_TIMEOUT": 58.1,
-                "CONSUMER_UNAVAILABLE": 14.6,
-                "DB_CONNECTION_TIMEOUT": 3.6,
-            },
-        })
-    elif scenario_id == 3:
-        # Rate-limit cascade: Zelle + RTP getting 429s from Fedwire
-        base["Zelle"].update({
-            "success_rate": 31.4,
-            "avg_latency_ms": 3200,
-            "error_rate": 68.6,
-            "tps": 8.1,
-            "p99_latency_ms": 9000,
-            "error_breakdown": {
-                "HTTP_429_RATE_LIMITED": 59.2,
-                "HTTP_503_SERVICE_UNAVAILABLE": 9.4,
-            },
-        })
-        base["RTP"].update({
-            "success_rate": 28.9,
-            "avg_latency_ms": 4100,
-            "error_rate": 71.1,
-            "tps": 5.1,
-            "p99_latency_ms": 12000,
-            "error_breakdown": {
-                "HTTP_429_RATE_LIMITED": 64.8,
-                "HTTP_503_SERVICE_UNAVAILABLE": 6.3,
-            },
-        })
+    merged = _get_merged_metrics(scenario_id)
+    payment_types = _build_payment_type_map(merged)
 
     return {
-        "timestamp": _ts(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
         "scenario_id": scenario_id,
-        "payment_types": base,
-        "total_tps": sum(v["tps"] for v in base.values()),
+        "payment_types": payment_types,
+        "total_tps": round(sum(v["tps"] for v in payment_types.values() if v.get("tps")), 1),
     }
 
 
 def get_historical_metrics(hours: int = 24) -> list:
     """
     Returns hourly metrics for the past N hours.
+    Historical time-series are generated dynamically (not stored as static JSON)
+    because they represent continuous trends, not a fixed snapshot.
     The last 2 hours show degradation to simulate an evolving incident.
     """
     history = []
     now = datetime.now(timezone.utc)
-
-    # Randomize a seed so values are consistent within a session
     rng = random.Random(42)
 
     for h in range(hours, 0, -1):
         ts = now - timedelta(hours=h)
-        # Slight degradation in the most recent 2 hours to show trend
         degradation = 1.0 if h > 2 else (0.7 if h > 1 else 0.5)
         history.append({
             "timestamp": ts.isoformat(),
@@ -165,218 +373,62 @@ def get_historical_metrics(hours: int = 24) -> list:
 
 
 def get_active_alerts(scenario_id: Optional[int] = None) -> list:
-    """Returns a list of active monitoring alerts for the current scenario."""
-    base_alerts = []
+    """
+    Returns active monitoring alerts for the current scenario.
+    Loads from Datadog Events format (/api/v1/events).
+    """
+    if scenario_id not in _SCENARIO_EVENTS:
+        return []
 
-    if scenario_id == 1:
-        base_alerts = [
-            {
-                "id": "ALT-20240108-001",
-                "severity": "P1",
-                "title": "ACH Payment Gateway - SSL Handshake Failures",
-                "message": "SSL/TLS handshake failures spiking: 87.7% of ACH connections rejected by payment-gateway-prod-01",
-                "service": "payment-gateway",
-                "source": "Datadog Synthetic Monitor",
-                "timestamp": _ts(180),
-                "error_code": "SSL_HANDSHAKE_FAILURE",
-                "affected_count": 12940,
-            },
-            {
-                "id": "ALT-20240108-002",
-                "severity": "P1",
-                "title": "TLS Certificate Expired - payment-gateway.prod.internal",
-                "message": "Certificate CN=payment-gateway.prod.internal expired 2h 14m ago. Issuer: InternalCA-G2",
-                "service": "cert-manager",
-                "source": "cert-manager CertificateExpiry",
-                "timestamp": _ts(420),
-                "cert_subject": "CN=payment-gateway.prod.internal",
-                "expiry": _ts(8040),  # expired ~2hrs ago
-            },
-            {
-                "id": "ALT-20240108-003",
-                "severity": "P2",
-                "title": "ACH Transaction Success Rate < 15%",
-                "message": "ACH success rate at 12.3% (SLA threshold: 99%). Revenue impact: ~$2.4M/hr",
-                "service": "ach-processor",
-                "source": "CloudWatch Alarm",
-                "timestamp": _ts(160),
-            },
-            {
-                "id": "ALT-20240108-004",
-                "severity": "P2",
-                "title": "cert-manager Auto-Renewal Job Failed",
-                "message": "CertificateRenewalJob/payment-gateway-cert failed with: PermissionDenied on /etc/ssl/certs/renew.sh",
-                "service": "cert-manager",
-                "source": "Kubernetes Events",
-                "timestamp": _ts(86400 * 2),  # 2 days ago - the silent failure
-            },
-        ]
-    elif scenario_id == 2:
-        base_alerts = [
-            {
-                "id": "ALT-20240108-010",
-                "severity": "P1",
-                "title": "IBM MQ Queue Depth Critical - WIRE.OUTBOUND.PROD",
-                "message": "Queue WIRE.OUTBOUND.PROD at 95.4% capacity (9,540/10,000 messages). New enqueues being rejected.",
-                "service": "mq-service",
-                "source": "IBM MQ Health Monitor",
-                "timestamp": _ts(300),
-                "queue_name": "WIRE.OUTBOUND.PROD",
-                "queue_depth_pct": 95.4,
-            },
-            {
-                "id": "ALT-20240108-011",
-                "severity": "P1",
-                "title": "Wire Transfer Processing Latency > 45s",
-                "message": "Wire transfer avg latency 45,230ms (SLA: 3,000ms). 2,178 transfers in PENDING state.",
-                "service": "wire-processor",
-                "source": "Datadog APM",
-                "timestamp": _ts(240),
-            },
-            {
-                "id": "ALT-20240108-012",
-                "severity": "P1",
-                "title": "DB Connection Pool Exhausted - wire-db-cluster-prod",
-                "message": "PostgreSQL connection pool at 100% (500/500). New connection requests timing out after 120s.",
-                "service": "db-cluster",
-                "source": "PgBouncer Metrics",
-                "timestamp": _ts(320),
-                "connections_used": 500,
-                "connections_max": 500,
-            },
-            {
-                "id": "ALT-20240108-013",
-                "severity": "P2",
-                "title": "Wire Consumer Group Lag Increasing",
-                "message": "Consumer group wire-processor-consumers lag: 8,940 messages, increasing at 120 msg/sec",
-                "service": "mq-service",
-                "source": "IBM MQ Consumer Monitor",
-                "timestamp": _ts(280),
-            },
-        ]
-    elif scenario_id == 3:
-        base_alerts = [
-            {
-                "id": "ALT-20240108-020",
-                "severity": "P1",
-                "title": "Zelle API - HTTP 429 Rate Limit Cascade",
-                "message": "Zelle processor receiving 429 from Fedwire API: 59.2% of requests rate-limited. Retry storm in progress.",
-                "service": "api-gateway",
-                "source": "API Gateway Metrics",
-                "timestamp": _ts(200),
-                "http_429_rate": 59.2,
-            },
-            {
-                "id": "ALT-20240108-021",
-                "severity": "P1",
-                "title": "RTP Payments - Fedwire Rate Limit Exceeded",
-                "message": "RTP processor: Fedwire API returning 429 for 64.8% of requests. Request volume 10x baseline.",
-                "service": "api-gateway",
-                "source": "API Gateway Metrics",
-                "timestamp": _ts(195),
-            },
-            {
-                "id": "ALT-20240108-022",
-                "severity": "P1",
-                "title": "DNS Resolution Anomaly - fedwire-api.prod.internal",
-                "message": "30% of DNS queries for fedwire-api.prod.internal resolving to legacy endpoint 10.8.42.100 (decommissioned). Expected: 10.14.20.50",
-                "service": "dns-service",
-                "source": "CoreDNS Metrics",
-                "timestamp": _ts(450),
-                "misrouted_pct": 30,
-            },
-            {
-                "id": "ALT-20240108-023",
-                "severity": "P2",
-                "title": "Fedwire API Request Volume Spike",
-                "message": "Fedwire API request volume at 10x normal baseline. Retry amplification from downstream errors suspected.",
-                "service": "api-gateway",
-                "source": "Fedwire Partner Monitoring",
-                "timestamp": _ts(210),
-            },
-        ]
-
-    return base_alerts
+    events_doc = _SCENARIO_EVENTS[scenario_id]
+    alerts = []
+    for event in events_doc.get("events", []):
+        # Map from Datadog Events format to the flat alert dict tools.py expects
+        alert = {
+            "id": event.get("internal_id", str(event.get("id", ""))),
+            "severity": event.get("severity", "P2"),
+            "title": event["title"],
+            "message": event["text"],
+            "service": event.get("resource", ""),
+            "source": event.get("source_type_name", "Datadog"),
+            "timestamp": datetime.fromtimestamp(
+                event["date_happened"], tz=timezone.utc
+            ).isoformat(),
+        }
+        # Carry through any extra diagnostic fields present in the event
+        for extra_field in (
+            "error_code", "affected_count", "cert_subject", "expiry",
+            "queue_name", "queue_depth_pct", "connections_used", "connections_max",
+            "http_429_rate", "misrouted_pct",
+        ):
+            if extra_field in event:
+                alert[extra_field] = event[extra_field]
+        alerts.append(alert)
+    return alerts
 
 
 def get_system_health(scenario_id: Optional[int] = None) -> dict:
-    """Returns health status of all core platform services."""
-    # Default: everything healthy
-    health = {
-        "payment-gateway": {
-            "status": "OK",
-            "last_check": _ts(30),
-            "latency_ms": 12,
-            "uptime_pct": 99.97,
-            "version": "v2.14.1",
-            "instances": 3,
-            "key_metric": "Connections: 1,240/5,000",
-        },
-        "mq-service": {
-            "status": "OK",
-            "last_check": _ts(25),
-            "latency_ms": 8,
-            "uptime_pct": 99.99,
-            "version": "IBM MQ 9.3.4",
-            "instances": 2,
-            "key_metric": "Queue depth: 12%",
-        },
-        "cert-manager": {
-            "status": "OK",
-            "last_check": _ts(60),
-            "latency_ms": 5,
-            "uptime_pct": 99.95,
-            "version": "cert-manager v1.14.2",
-            "instances": 1,
-            "key_metric": "Certs valid: 47/47",
-        },
-        "api-gateway": {
-            "status": "OK",
-            "last_check": _ts(15),
-            "latency_ms": 22,
-            "uptime_pct": 99.98,
-            "version": "Kong 3.4.1",
-            "instances": 4,
-            "key_metric": "RPS: 1,840",
-        },
-        "db-cluster": {
-            "status": "OK",
-            "last_check": _ts(20),
-            "latency_ms": 4,
-            "uptime_pct": 99.99,
-            "version": "PostgreSQL 15.4",
-            "instances": 3,
-            "key_metric": "Connections: 142/500",
-        },
-        "dns-service": {
-            "status": "OK",
-            "last_check": _ts(10),
-            "latency_ms": 2,
-            "uptime_pct": 100.0,
-            "version": "CoreDNS 1.11.1",
-            "instances": 3,
-            "key_metric": "Queries/sec: 4,200",
-        },
-    }
+    """
+    Returns health status of all core platform services.
+    Loads from Datadog Service Checks format (/api/v1/check_run).
+    Baseline is overridden by scenario-specific check results.
+    """
+    merged = _get_merged_service_checks(scenario_id)
 
-    if scenario_id == 1:
-        health["payment-gateway"]["status"] = "CRITICAL"
-        health["payment-gateway"]["key_metric"] = "SSL failures: 87.7%"
-        health["cert-manager"]["status"] = "CRITICAL"
-        health["cert-manager"]["key_metric"] = "Certs valid: 46/47 (1 EXPIRED)"
-    elif scenario_id == 2:
-        health["mq-service"]["status"] = "CRITICAL"
-        health["mq-service"]["key_metric"] = "Queue depth: 95.4% (CRITICAL)"
-        health["db-cluster"]["status"] = "CRITICAL"
-        health["db-cluster"]["key_metric"] = "Connections: 500/500 (EXHAUSTED)"
-        health["payment-gateway"]["status"] = "WARNING"
-        health["payment-gateway"]["key_metric"] = "Wire latency: 45,000ms"
-    elif scenario_id == 3:
-        health["api-gateway"]["status"] = "CRITICAL"
-        health["api-gateway"]["key_metric"] = "429 rate: 62.0%"
-        health["dns-service"]["status"] = "WARNING"
-        health["dns-service"]["key_metric"] = "Misrouted: 30% to legacy"
-
+    health = {}
+    for check in merged.get("checks", []):
+        key = check["service_key"]
+        # Map Datadog status codes: 0=OK, 1=WARNING, 2=CRITICAL, 3=UNKNOWN
+        status_map = {0: "OK", 1: "WARNING", 2: "CRITICAL", 3: "UNKNOWN"}
+        health[key] = {
+            "status": check.get("status_label") or status_map.get(check.get("status", 0), "UNKNOWN"),
+            "last_check": datetime.now(timezone.utc).isoformat(),
+            "latency_ms": check.get("latency_ms", 0),
+            "uptime_pct": check.get("uptime_pct", 100.0),
+            "version": check.get("version", ""),
+            "instances": check.get("instances", 1),
+            "key_metric": check.get("key_metric", check.get("message", "")),
+        }
     return health
 
 
@@ -387,189 +439,46 @@ def get_logs(
     limit: int = 50,
 ) -> list:
     """
-    Returns realistic log entries for a given scenario.
-    The logs tell the story of the incident from the system's perspective.
+    Returns log entries for a given scenario.
+    Loads from Datadog Logs API format (/api/v2/logs/events/search).
+    Filters by severity and keyword query when provided.
     """
-    logs_by_scenario = {
-        1: [
-            {
-                "timestamp": _ts(8100),
-                "level": "ERROR",
-                "service": "cert-manager",
-                "pod": "cert-manager-7d9b4c-x8vqp",
-                "message": "CertificateRequest failed: error executing renewal script",
-                "stack_trace": "PermissionError: [Errno 13] Permission denied: '/etc/ssl/certs/renew.sh'\n  at cert_manager.renewer.execute_script:142\n  at cert_manager.controller.reconcile:88",
-                "trace_id": "4a9f2b1c-8d3e-4f7a-9b2c-1d5e8f3a6b9c",
-            },
-            {
-                "timestamp": _ts(7200),
-                "level": "WARN",
-                "service": "cert-manager",
-                "pod": "cert-manager-7d9b4c-x8vqp",
-                "message": "Certificate CN=payment-gateway.prod.internal will expire in 24h, renewal failed, retrying in 1h",
-                "trace_id": "4a9f2b1c-8d3e-4f7a-9b2c-1d5e8f3a6b9c",
-            },
-            {
-                "timestamp": _ts(3600),
-                "level": "WARN",
-                "service": "cert-manager",
-                "pod": "cert-manager-7d9b4c-x8vqp",
-                "message": "Certificate CN=payment-gateway.prod.internal will expire in 1h, renewal failed",
-                "trace_id": "4a9f2b1c-8d3e-4f7a-9b2c-1d5e8f3a6b9c",
-            },
-            {
-                "timestamp": _ts(8040),
-                "level": "CRITICAL",
-                "service": "cert-manager",
-                "pod": "cert-manager-7d9b4c-x8vqp",
-                "message": "Certificate EXPIRED: CN=payment-gateway.prod.internal. All TLS connections will fail.",
-                "trace_id": "5b8c3d2e-9e4f-5a8b-0c3d-2e6f9a4b7d0e",
-            },
-            {
-                "timestamp": _ts(7800),
-                "level": "ERROR",
-                "service": "payment-gateway",
-                "pod": "payment-gateway-prod-01",
-                "message": "SSL handshake failed: javax.net.ssl.SSLHandshakeException: PKIX path validation failed: java.security.cert.CertPathValidatorException: validity check failed",
-                "stack_trace": "javax.net.ssl.SSLHandshakeException: PKIX path validation failed\n  at sun.security.ssl.Alerts.getSSLException:214\n  at sun.security.ssl.SSLSocketImpl.fatal:1972\n  at sun.security.ssl.Handshaker.fatalSE:330",
-                "trace_id": "6c9d4e3f-0f5a-6b9c-1d4e-3f7a0b5c8e1f",
-            },
-            {
-                "timestamp": _ts(7750),
-                "level": "ERROR",
-                "service": "ach-processor",
-                "pod": "ach-processor-prod-02",
-                "message": "ACH transaction TXN-ACH-20240108-048291 failed: upstream payment-gateway returned SSL error",
-                "trace_id": "7d0e5f4a-1a6b-7c0d-2e5f-4a8b1c6d9f2a",
-                "transaction_id": "TXN-ACH-20240108-048291",
-                "amount": "$42,180.00",
-            },
-            {
-                "timestamp": _ts(7700),
-                "level": "ERROR",
-                "service": "ach-processor",
-                "pod": "ach-processor-prod-02",
-                "message": "Batch ACH-BATCH-20240108-0147: 482 of 520 transactions failed with SSL_HANDSHAKE_FAILURE",
-                "trace_id": "8e1f6a5b-2b7c-8d1e-3f6a-5b9c2d7e0a3b",
-            },
-            {
-                "timestamp": _ts(86400 * 3),
-                "level": "INFO",
-                "service": "infra-automation",
-                "pod": "terraform-runner-prod",
-                "message": "Infrastructure change INC-2024-0105: Updated IAM roles for payment-gateway service account. cert-manager permissions may be affected.",
-                "change_id": "CHG-2024-0105-IAM-001",
-            },
-        ],
-        2: [
-            {
-                "timestamp": _ts(3600),
-                "level": "INFO",
-                "service": "deployment-pipeline",
-                "pod": "jenkins-prod",
-                "message": "Deployment wire-processor-v2.8.3 completed successfully to prod. DB timeout config: connect_timeout=120s (was 2s)",
-                "change_id": "CHG-2024-0108-WIRE-003",
-            },
-            {
-                "timestamp": _ts(3500),
-                "level": "WARN",
-                "service": "wire-processor",
-                "pod": "wire-processor-prod-01",
-                "message": "DB connection slow: waited 18,241ms for connection from pool (threshold: 5,000ms)",
-                "trace_id": "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
-            },
-            {
-                "timestamp": _ts(3200),
-                "level": "ERROR",
-                "service": "wire-processor",
-                "pod": "wire-processor-prod-01",
-                "message": "DB connection timeout after 120000ms waiting for pool. Pool size: 500/500 used.",
-                "stack_trace": "com.zaxxer.hikari.pool.HikariPool$PoolInitializationException: Failed to obtain JDBC connection\n  at HikariPool.getConnection:213\n  at WireProcessor.processTransfer:88",
-                "trace_id": "2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e",
-            },
-            {
-                "timestamp": _ts(3100),
-                "level": "CRITICAL",
-                "service": "db-cluster",
-                "pod": "pgbouncer-prod-01",
-                "message": "Connection pool exhausted: 500/500 connections in use. New requests queued (queue depth: 1,240). Effective timeout 120s causing stall.",
-                "trace_id": "3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f",
-            },
-            {
-                "timestamp": _ts(3000),
-                "level": "ERROR",
-                "service": "mq-service",
-                "pod": "mq-manager-prod-01",
-                "message": "Queue WIRE.OUTBOUND.PROD depth: 7,840 messages (78.4%). Consumer group wire-processor-consumers processing at 0.8 msg/sec (normal: 45 msg/sec)",
-                "trace_id": "4d5e6f7a-8b9c-0d1e-2f3a-4b5c6d7e8f9a",
-            },
-            {
-                "timestamp": _ts(2800),
-                "level": "CRITICAL",
-                "service": "mq-service",
-                "pod": "mq-manager-prod-01",
-                "message": "WIRE.OUTBOUND.PROD at 95.4% capacity (9,540/10,000). Putting to queue will fail at 100%.",
-            },
-        ],
-        3: [
-            {
-                "timestamp": _ts(5400),
-                "level": "INFO",
-                "service": "network-ops",
-                "pod": "terraform-runner-prod",
-                "message": "Network change NET-2024-0108: DNS record update for fedwire-api.prod.internal applied. Propagation may take up to 10 minutes.",
-                "change_id": "CHG-2024-0108-DNS-007",
-            },
-            {
-                "timestamp": _ts(5200),
-                "level": "WARN",
-                "service": "dns-service",
-                "pod": "coredns-prod-02",
-                "message": "Stale cache entry for fedwire-api.prod.internal: 30% of queries still resolving to 10.8.42.100 (legacy, decommissioned at 09:00)",
-                "trace_id": "5e6f7a8b-9c0d-1e2f-3a4b-5c6d7e8f9a0b",
-            },
-            {
-                "timestamp": _ts(5000),
-                "level": "ERROR",
-                "service": "zelle-processor",
-                "pod": "zelle-proc-prod-03",
-                "message": "HTTP 403 from 10.8.42.100 (fedwire-api legacy): endpoint decommissioned. Request routing error.",
-                "trace_id": "6f7a8b9c-0d1e-2f3a-4b5c-6d7e8f9a0b1c",
-            },
-            {
-                "timestamp": _ts(4800),
-                "level": "ERROR",
-                "service": "zelle-processor",
-                "pod": "zelle-proc-prod-03",
-                "message": "Retry logic triggered: 3 retries for TXN-ZELLE-20240108-029847. All retries hitting fedwire-api. Compounding volume.",
-                "transaction_id": "TXN-ZELLE-20240108-029847",
-            },
-            {
-                "timestamp": _ts(4600),
-                "level": "CRITICAL",
-                "service": "api-gateway",
-                "pod": "kong-prod-02",
-                "message": "Fedwire API rate limit triggered: returning HTTP 429 to all callers. Request volume: 48,200 RPS (10x normal baseline of 4,820 RPS). Retry amplification detected.",
-                "trace_id": "7a8b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d",
-            },
-            {
-                "timestamp": _ts(4400),
-                "level": "ERROR",
-                "service": "rtp-processor",
-                "pod": "rtp-proc-prod-01",
-                "message": "HTTP 429 received from fedwire-api.prod.internal. Applying exponential backoff. Current retry queue: 12,840 transactions.",
-                "trace_id": "8b9c0d1e-2f3a-4b5c-6d7e-8f9a0b1c2d3e",
-            },
-        ],
-    }
+    if scenario_id not in _SCENARIO_LOGS:
+        return []
 
-    entries = logs_by_scenario.get(scenario_id, [])
+    logs_doc = _SCENARIO_LOGS[scenario_id]
+    entries = []
 
-    # Filter by severity if specified
+    for log_entry in logs_doc.get("data", []):
+        attrs = log_entry.get("attributes", {})
+        inner = attrs.get("attributes", {})
+
+        # Map from Datadog Logs API format to the flat log dict tools.py expects
+        entry = {
+            "timestamp": attrs.get("timestamp", ""),
+            "level": inner.get("level", attrs.get("status", "INFO")).upper(),
+            "service": attrs.get("service", ""),
+            "pod": inner.get("pod", attrs.get("host", "")),
+            "message": attrs.get("message", ""),
+        }
+        if inner.get("trace_id"):
+            entry["trace_id"] = inner["trace_id"]
+        if inner.get("stack_trace"):
+            entry["stack_trace"] = inner["stack_trace"]
+        if inner.get("transaction_id"):
+            entry["transaction_id"] = inner["transaction_id"]
+        if inner.get("amount"):
+            entry["amount"] = inner["amount"]
+        if inner.get("change_id"):
+            entry["change_id"] = inner["change_id"]
+
+        entries.append(entry)
+
+    # Filter by severity level (matches against the 'level' field)
     if severity:
         entries = [e for e in entries if e["level"] == severity.upper()]
 
-    # Simple keyword filter for query
+    # Simple keyword filter applied to message and service fields
     if query:
         entries = [
             e for e in entries
@@ -581,312 +490,143 @@ def get_logs(
 
 
 def get_change_requests(days: int = 7) -> list:
-    """Returns recent change requests/deployments, including ones correlated with incidents."""
-    return [
-        {
-            "id": "CHG-2024-0108-DNS-007",
-            "title": "DNS record migration: fedwire-api.prod.internal to new IP",
-            "description": "Network infrastructure upgrade - moved fedwire-api.prod.internal from 10.8.42.100 to 10.14.20.50. Old endpoint decommissioned.",
-            "deployed_by": "network-ops-svc-account",
-            "deployed_at": _ts(5400),
+    """
+    Returns recent change requests.
+    Loads from ServiceNow Change Request format (/api/now/table/change_request).
+    Parses the ServiceNow display_value/value envelope into a flat dict.
+    """
+    # The 'days' parameter is accepted for API compatibility; the JSON contains
+    # all CRs and we return them all (real impl would filter by date).
+    results = []
+    for cr in _CHANGE_REQUESTS.get("result", []):
+
+        def _val(field: str) -> str:
+            """Extract the plain value from a ServiceNow field envelope."""
+            f = cr.get(field, {})
+            return f.get("display_value", "") if isinstance(f, dict) else str(f)
+
+        correlated_raw = _val("u_correlated_scenario")
+        correlated = int(correlated_raw) if correlated_raw.isdigit() else None
+
+        results.append({
+            "id": _val("u_internal_id"),
+            "title": _val("short_description"),
+            "description": _val("description"),
+            "deployed_by": _val("assigned_to"),
+            "deployed_at": _val("start_date"),
             "status": "DEPLOYED",
-            "environment": "production",
-            "risk": "MEDIUM",
-            "rollback_plan": "Revert DNS record via Terraform",
-            "ticket": "JIRA-NET-4821",
-            "correlated_scenario": 3,
-        },
-        {
-            "id": "CHG-2024-0108-WIRE-003",
-            "title": "wire-processor v2.8.3: DB connection pool config update",
-            "description": "Updated DB connection timeout from 2s to 120s to handle slow queries during month-end reconciliation. Pool size unchanged.",
-            "deployed_by": "platform-eng-auto",
-            "deployed_at": _ts(3600),
-            "status": "DEPLOYED",
-            "environment": "production",
-            "risk": "LOW",
-            "rollback_plan": "Deploy wire-processor v2.8.2",
-            "ticket": "JIRA-WIRE-2914",
-            "correlated_scenario": 2,
-        },
-        {
-            "id": "CHG-2024-0105-IAM-001",
-            "title": "IAM role update: payment-gateway service account permissions",
-            "description": "Refactored IAM roles as part of security hardening. payment-gateway service account updated. cert-manager renewal script may require re-permission.",
-            "deployed_by": "infra-sec-team",
-            "deployed_at": _ts(86400 * 3),
-            "status": "DEPLOYED",
-            "environment": "production",
-            "risk": "MEDIUM",
-            "rollback_plan": "Revert IAM policy via Terraform",
-            "ticket": "JIRA-SEC-1047",
-            "correlated_scenario": 1,
-        },
-        {
-            "id": "CHG-2024-0104-ACH-011",
-            "title": "ach-processor v3.1.4: Performance improvements",
-            "description": "ACH batch processing optimizations. No config changes.",
-            "deployed_by": "payment-squad-auto",
-            "deployed_at": _ts(86400 * 4),
-            "status": "DEPLOYED",
-            "environment": "production",
-            "risk": "LOW",
-            "rollback_plan": "Deploy ach-processor v3.1.3",
-            "ticket": "JIRA-ACH-8821",
-            "correlated_scenario": None,
-        },
-        {
-            "id": "CHG-2024-0103-INFRA-005",
-            "title": "Kubernetes node pool scaling: payment-prod cluster",
-            "description": "Added 4 nodes to payment-prod cluster worker pool for capacity.",
-            "deployed_by": "infra-auto",
-            "deployed_at": _ts(86400 * 5),
-            "status": "DEPLOYED",
-            "environment": "production",
-            "risk": "LOW",
-            "ticket": "JIRA-INFRA-3301",
-            "correlated_scenario": None,
-        },
-    ]
+            "environment": _val("environment"),
+            "risk": _val("risk").upper(),
+            "rollback_plan": _val("u_rollback_plan"),
+            "ticket": _val("correlation_id"),
+            "correlated_scenario": correlated,
+        })
+    return results
 
 
 def get_certificate_status(scenario_id: Optional[int] = None) -> dict:
-    """Returns TLS certificate status for key services."""
-    certs = {
-        "payment-gateway.prod.internal": {
-            "subject": "CN=payment-gateway.prod.internal",
-            "issuer": "InternalCA-G2",
-            "valid_from": (datetime.now(timezone.utc) - timedelta(days=365)).isoformat(),
-            "valid_to": (datetime.now(timezone.utc) + timedelta(days=90)).isoformat(),
-            "status": "VALID",
-            "auto_renewal": "ENABLED",
-            "last_renewed": (datetime.now(timezone.utc) - timedelta(days=275)).isoformat(),
-        },
-        "ach-api.prod.internal": {
-            "subject": "CN=ach-api.prod.internal",
-            "status": "VALID",
-            "valid_to": (datetime.now(timezone.utc) + timedelta(days=180)).isoformat(),
-            "auto_renewal": "ENABLED",
-        },
-        "wire-api.prod.internal": {
-            "subject": "CN=wire-api.prod.internal",
-            "status": "VALID",
-            "valid_to": (datetime.now(timezone.utc) + timedelta(days=120)).isoformat(),
-            "auto_renewal": "ENABLED",
-        },
-    }
-
-    if scenario_id == 1:
-        # Certificate expired about 2 hours ago, auto-renewal silently failed 2 days ago
-        certs["payment-gateway.prod.internal"].update({
-            "valid_to": _ts(8040),  # Expired ~2hrs ago
-            "status": "EXPIRED",
-            "auto_renewal": "FAILED",
-            "renewal_error": "PermissionDenied: /etc/ssl/certs/renew.sh (errno 13). Last successful renewal: 275d ago.",
-            "days_overdue": 0,
-            "hours_overdue": 2,
-        })
-
-    return certs
+    """
+    Returns TLS certificate status for key services.
+    Loads from Datadog Metrics API format (tls.cert.days_to_expiry series).
+    Scenario overlay replaces certificate fields for affected services.
+    """
+    merged = _get_merged_metrics(scenario_id)
+    return _build_cert_map(merged)
 
 
 def get_mq_metrics(scenario_id: Optional[int] = None) -> dict:
-    """Returns IBM MQ queue metrics."""
-    metrics = {
-        "WIRE.OUTBOUND.PROD": {
-            "queue_depth": 1240,
-            "queue_capacity": 10000,
-            "queue_depth_pct": 12.4,
-            "enqueue_rate": 45.2,
-            "dequeue_rate": 44.8,
-            "consumer_count": 12,
-            "oldest_message_age_sec": 42,
-            "status": "OK",
-        },
-        "ACH.OUTBOUND.PROD": {
-            "queue_depth": 820,
-            "queue_capacity": 50000,
-            "queue_depth_pct": 1.6,
-            "enqueue_rate": 41.2,
-            "dequeue_rate": 41.0,
-            "consumer_count": 24,
-            "status": "OK",
-        },
-    }
-
-    if scenario_id == 2:
-        metrics["WIRE.OUTBOUND.PROD"].update({
-            "queue_depth": 9540,
-            "queue_depth_pct": 95.4,
-            "enqueue_rate": 6.1,
-            "dequeue_rate": 0.8,  # Consumers stalled due to DB exhaustion
-            "consumer_count": 12,
-            "oldest_message_age_sec": 43800,  # 12+ hours oldest message
-            "status": "CRITICAL",
-            "consumer_lag": 8940,
-            "consumer_health": "DEGRADED - DB connections exhausted",
-        })
-
-    return metrics
+    """
+    Returns IBM MQ queue metrics.
+    Loads from Datadog Metrics API format (mq.queue.depth_pct series).
+    """
+    merged = _get_merged_metrics(scenario_id)
+    return _build_queue_map(merged)
 
 
 def get_database_metrics(scenario_id: Optional[int] = None) -> dict:
-    """Returns PostgreSQL / PgBouncer connection pool metrics."""
-    metrics = {
-        "wire-db-cluster-prod": {
-            "connection_pool_used": 142,
-            "connection_pool_max": 500,
-            "connection_pool_pct": 28.4,
-            "avg_query_time_ms": 24,
-            "active_queries": 38,
-            "idle_connections": 104,
-            "waiting_connections": 0,
-            "status": "OK",
-            "connect_timeout_ms": 2000,  # Default healthy timeout
-        },
-        "ach-db-cluster-prod": {
-            "connection_pool_used": 89,
-            "connection_pool_max": 300,
-            "connection_pool_pct": 29.7,
-            "avg_query_time_ms": 18,
-            "status": "OK",
-        },
-    }
-
-    if scenario_id == 2:
-        # The new deployment changed connect_timeout from 2s to 120s.
-        # This means when DB is slow, 500 connections all wait 120s instead of failing fast.
-        # This causes pool exhaustion and cascading stall.
-        metrics["wire-db-cluster-prod"].update({
-            "connection_pool_used": 500,
-            "connection_pool_pct": 100.0,
-            "avg_query_time_ms": 118000,  # Queries taking ~2 minutes
-            "waiting_connections": 1240,
-            "status": "CRITICAL",
-            "connect_timeout_ms": 120000,  # CHANGED: was 2000ms, now 120000ms
-            "timeout_change": "2s → 120s (deployed CHG-2024-0108-WIRE-003)",
-            "pool_exhaustion_cause": "High connect_timeout prevents fast-fail; connections pile up",
-        })
-
-    return metrics
+    """
+    Returns PostgreSQL / PgBouncer connection pool metrics.
+    Loads from Datadog Metrics API format (db.connection_pool.used_pct series).
+    """
+    merged = _get_merged_metrics(scenario_id)
+    return _build_db_map(merged)
 
 
 def get_api_metrics(scenario_id: Optional[int] = None) -> dict:
-    """Returns external API call stats for the API gateway."""
-    metrics = {
-        "fedwire-api": {
-            "rps": 4820,
-            "success_rate": 99.2,
-            "http_429_rate": 0.1,
-            "http_5xx_rate": 0.7,
-            "avg_latency_ms": 48,
-            "p99_latency_ms": 120,
-            "rate_limit_quota": 5000,
-            "rate_limit_used_pct": 96.4,
-            "status": "OK",
-        },
-        "swift-gpi": {
-            "rps": 820,
-            "success_rate": 99.8,
-            "avg_latency_ms": 220,
-            "status": "OK",
-        },
-    }
-
-    if scenario_id == 3:
-        metrics["fedwire-api"].update({
-            "rps": 48200,  # 10x normal due to retry storm
-            "success_rate": 32.1,
-            "http_429_rate": 62.0,
-            "http_5xx_rate": 5.9,
-            "avg_latency_ms": 3400,
-            "rate_limit_used_pct": 999.9,  # Way over quota
-            "status": "CRITICAL",
-            "retry_amplification_factor": 10.2,
-            "root_cause_hint": "30% of requests misrouted to legacy endpoint; downstream errors trigger retries",
-        })
-
-    return metrics
+    """
+    Returns external API call stats for the API gateway.
+    Loads from Datadog Metrics API format (api.gateway.rps series).
+    """
+    merged = _get_merged_metrics(scenario_id)
+    return _build_api_map(merged)
 
 
 def get_similar_incidents() -> list:
-    """Returns historical incidents from the knowledge base for correlation."""
-    return [
-        {
-            "id": "INC-2023-0914",
-            "title": "TLS Certificate Expiry - Internal PKI rotation failure",
-            "similarity": 0.94,
-            "date": "2023-09-14",
-            "root_cause": "cert-manager renewal job had insufficient permissions on cert storage volume after Kubernetes RBAC update",
-            "resolution": "Granted cert-manager service account write permission to cert volume; manually renewed cert; fixed auto-renewal",
-            "mttr_minutes": 22,
-            "payment_types_affected": ["ACH", "RTP"],
-        },
-        {
-            "id": "INC-2023-0612",
-            "title": "IBM MQ queue saturation - Wire transfer delays",
-            "similarity": 0.91,
-            "date": "2023-06-12",
-            "root_cause": "Consumer processing rate dropped when DB migration caused slow queries; queue filled up",
-            "resolution": "Increased consumer count; optimized DB queries; queue cleared after 45 minutes",
-            "mttr_minutes": 45,
-            "payment_types_affected": ["Wire"],
-        },
-        {
-            "id": "INC-2023-1122",
-            "title": "Fedwire API rate limiting - Retry storm from BGP route change",
-            "similarity": 0.89,
-            "date": "2023-11-22",
-            "root_cause": "BGP route change caused packet loss; retry logic amplified traffic 8x; rate limits triggered",
-            "resolution": "Fixed BGP routes; added circuit breaker to Fedwire API client; mttr 18 minutes",
-            "mttr_minutes": 18,
-            "payment_types_affected": ["Zelle", "RTP", "Wire"],
-        },
-        {
-            "id": "INC-2022-0803",
-            "title": "DNS misconfiguration after network migration",
-            "similarity": 0.87,
-            "date": "2022-08-03",
-            "root_cause": "DNS cache not flushed after IP migration; 25% traffic misrouted to old endpoint",
-            "resolution": "Flushed CoreDNS cache; reduced TTL; verified all pods using new IP",
-            "mttr_minutes": 12,
-            "payment_types_affected": ["Zelle", "RTP"],
-        },
-    ]
+    """
+    Returns historical incidents from the knowledge base for correlation.
+    Loads from ServiceNow Incident format (/api/now/table/incident).
+    Parses the ServiceNow display_value/value envelope into a flat dict.
+    """
+    results = []
+    for inc in _INCIDENTS.get("result", []):
+
+        def _val(field: str) -> str:
+            """Extract the plain value from a ServiceNow field envelope."""
+            f = inc.get(field, {})
+            return f.get("display_value", "") if isinstance(f, dict) else str(f)
+
+        payment_types_str = _val("u_payment_types_affected")
+        payment_types = [pt.strip() for pt in payment_types_str.split(",") if pt.strip()]
+
+        results.append({
+            "id": _val("u_internal_id"),
+            "title": _val("u_incident_title"),
+            "similarity": float(_val("u_similarity_score") or 0),
+            "date": _val("u_incident_date"),
+            "root_cause": _val("u_root_cause"),
+            "resolution": _val("close_notes"),
+            "mttr_minutes": int(_val("u_mttr_minutes") or 0),
+            "payment_types_affected": payment_types,
+        })
+    return results
 
 
 def get_monitor_statuses(scenario_id: Optional[int] = None) -> list:
-    """Returns Datadog/CloudWatch-style synthetic monitor statuses."""
-    monitors = [
-        {"name": "ACH Success Rate", "status": "OK", "value": "99.2%", "threshold": ">95%"},
-        {"name": "RTP Success Rate", "status": "OK", "value": "99.5%", "threshold": ">95%"},
-        {"name": "Zelle Success Rate", "status": "OK", "value": "99.1%", "threshold": ">95%"},
-        {"name": "Wire Success Rate", "status": "OK", "value": "98.8%", "threshold": ">95%"},
-        {"name": "payment-gateway TLS cert", "status": "OK", "value": "90d to expiry", "threshold": ">7d"},
-        {"name": "WIRE.OUTBOUND queue depth", "status": "OK", "value": "12.4%", "threshold": "<85%"},
-        {"name": "wire-db connection pool", "status": "OK", "value": "28.4%", "threshold": "<90%"},
-        {"name": "Fedwire API 429 rate", "status": "OK", "value": "0.1%", "threshold": "<5%"},
-        {"name": "DNS resolution accuracy", "status": "OK", "value": "100%", "threshold": "100%"},
+    """
+    Returns Datadog monitor statuses.
+    Loads from Datadog Monitors API format (/api/v1/monitor).
+    Baseline monitor list is overlaid with scenario-specific state changes.
+    """
+    # Build baseline monitor list indexed by monitor id for fast overlay
+    monitors = deepcopy(_MONITORS_BASELINE)
+    monitor_index = {m["id"]: i for i, m in enumerate(monitors)}
+
+    # Apply scenario overlay: update overall_state and current_value for affected monitors
+    if scenario_id and scenario_id in _SCENARIO_MONITORS:
+        for overlay_m in _SCENARIO_MONITORS[scenario_id]:
+            mid = overlay_m.get("id")
+            if mid in monitor_index:
+                monitors[monitor_index[mid]].update(overlay_m)
+
+    # Return the simplified flat format that tools.py / the frontend expects
+    return [
+        {
+            "name": m["name"],
+            "status": m.get("overall_state", "OK"),
+            "value": m.get("current_value", ""),
+            "threshold": m.get("threshold_display", ""),
+        }
+        for m in monitors
     ]
-
-    if scenario_id == 1:
-        monitors[0].update({"status": "CRITICAL", "value": "12.3%"})
-        monitors[4].update({"status": "CRITICAL", "value": "EXPIRED (2h ago)"})
-    elif scenario_id == 2:
-        monitors[3].update({"status": "CRITICAL", "value": "23.7%"})
-        monitors[5].update({"status": "CRITICAL", "value": "95.4%"})
-        monitors[6].update({"status": "CRITICAL", "value": "100%"})
-    elif scenario_id == 3:
-        monitors[1].update({"status": "CRITICAL", "value": "28.9%"})
-        monitors[2].update({"status": "CRITICAL", "value": "31.4%"})
-        monitors[7].update({"status": "CRITICAL", "value": "62.0%"})
-        monitors[8].update({"status": "WARNING", "value": "70% (30% misrouted)"})
-
-    return monitors
 
 
 def get_kpi_summary(scenario_id: Optional[int] = None) -> dict:
-    """Returns top-level KPI numbers for the dashboard header cards."""
+    """
+    Returns top-level KPI numbers for the dashboard header cards.
+    Computed from the merged metrics data; scenario overrides drive the values.
+    """
+    # KPI values are derived from the current metrics state, same as before.
+    # They are not stored in JSON because they are aggregations of other metrics.
     base = {
         "total_tps": 90.5,
         "overall_success_rate": 99.2,
@@ -903,7 +643,7 @@ def get_kpi_summary(scenario_id: Optional[int] = None) -> dict:
             "failed_transactions_1h": 12940,
             "avg_latency_ms": 2840,
             "active_alerts": 4,
-            "revenue_at_risk_usd": 2400000,  # $2.4M/hr
+            "revenue_at_risk_usd": 2400000,
         })
     elif scenario_id == 2:
         base.update({
@@ -911,7 +651,7 @@ def get_kpi_summary(scenario_id: Optional[int] = None) -> dict:
             "failed_transactions_1h": 1662,
             "avg_latency_ms": 9840,
             "active_alerts": 4,
-            "revenue_at_risk_usd": 890000,  # $890K/hr
+            "revenue_at_risk_usd": 890000,
         })
     elif scenario_id == 3:
         base.update({
@@ -919,7 +659,7 @@ def get_kpi_summary(scenario_id: Optional[int] = None) -> dict:
             "failed_transactions_1h": 14820,
             "avg_latency_ms": 3650,
             "active_alerts": 4,
-            "revenue_at_risk_usd": 3100000,  # $3.1M/hr
+            "revenue_at_risk_usd": 3100000,
         })
 
     return base

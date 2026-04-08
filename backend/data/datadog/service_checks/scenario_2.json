@@ -1,0 +1,46 @@
+{
+  "checks": [
+    {
+      "check": "mq_service.can_connect",
+      "host_name": "mq-manager-prod-01",
+      "status": 2,
+      "timestamp": 1704700309,
+      "message": "Queue depth: 95.4% (CRITICAL)",
+      "tags": [
+        "service:mq-service", "env:prod", "version:IBM MQ 9.3.4",
+        "instances:2", "uptime_pct:99.99"
+      ],
+      "service_key": "mq-service",
+      "status_label": "CRITICAL",
+      "key_metric": "Queue depth: 95.4% (CRITICAL)"
+    },
+    {
+      "check": "db_cluster.can_connect",
+      "host_name": "pgbouncer-prod-01",
+      "status": 2,
+      "timestamp": 1704700314,
+      "message": "Connections: 500/500 (EXHAUSTED)",
+      "tags": [
+        "service:db-cluster", "env:prod", "version:PostgreSQL 15.4",
+        "instances:3", "uptime_pct:99.99"
+      ],
+      "service_key": "db-cluster",
+      "status_label": "CRITICAL",
+      "key_metric": "Connections: 500/500 (EXHAUSTED)"
+    },
+    {
+      "check": "payment_gateway.can_connect",
+      "host_name": "payment-gateway-prod-01",
+      "status": 1,
+      "timestamp": 1704700334,
+      "message": "Wire latency: 45,000ms",
+      "tags": [
+        "service:payment-gateway", "env:prod", "version:v2.14.1",
+        "instances:3", "uptime_pct:99.97"
+      ],
+      "service_key": "payment-gateway",
+      "status_label": "WARNING",
+      "key_metric": "Wire latency: 45,000ms"
+    }
+  ]
+}
