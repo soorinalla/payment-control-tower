@@ -332,9 +332,6 @@ TRIGGER: {scenario['trigger_description']}
 EVIDENCE COLLECTED:
 {evidence_summary}
 
-KNOWN CONTEXT:
-- Expected root cause: {scenario['expected_root_cause']}
-
 Generate exactly 5 Why steps as a JSON array. Each step must have:
 - step: integer 1-5
 - question: The "Why?" question being asked
@@ -357,8 +354,9 @@ Respond with ONLY a valid JSON array, no other text:
         )
     except anthropic.APIStatusError as exc:
         logger.error("5-Why generation failed: %s", exc)
-        # Fall back to scenario-defined steps
-        return _fallback_five_why(scenario_id)
+        steps = _fallback_five_why(scenario_id)
+        rc = next((s["answer"] for s in steps if s.get("step") == 5), "")
+        return steps, rc
 
     # Parse JSON from Claude's response
     content = response.content[0].text if response.content else ""
@@ -374,6 +372,15 @@ Respond with ONLY a valid JSON array, no other text:
         logger.warning("Failed to parse 5-Why JSON from Claude, using fallback")
         five_why_steps = _fallback_five_why(scenario_id)
 
+
+    # Extract root cause from step 5 so the completion message uses Claude's answer,
+    # not a hardcoded string — the whole point of runtime derivation.
+    root_cause_derived = ""
+    for s in five_why_steps:
+        if s.get("step") == 5:
+            root_cause_derived = s.get("answer", "")
+            break
+
     # Stream each step with delay for visual cascade effect
     for step in five_why_steps:
         await _send(websocket, {
@@ -388,7 +395,7 @@ Respond with ONLY a valid JSON array, no other text:
         # 1.5-second delay between steps creates the cascade visual effect
         await asyncio.sleep(1.5)
 
-    return five_why_steps
+    return five_why_steps, root_cause_derived
 
 
 def _fallback_five_why(scenario_id: int) -> List[dict]:
@@ -498,18 +505,18 @@ async def run_investigation(
         if not evidence_summary.strip():
             evidence_summary = scenario["trigger_description"]
 
-        # Phase 2: 5-Why analysis
-        await _generate_five_why(
+        # Phase 2: 5-Why analysis — root cause is derived by Claude at runtime
+        _, root_cause = await _generate_five_why(
             anthropic_client, scenario_id, scenario, evidence_summary, websocket
         )
 
         # Phase 3: Remediation steps
         await _stream_remediation(scenario, websocket)
 
-        # Final completion message
+        # Final completion message — root cause comes from Claude's step 5, not hardcoded
         await _send(websocket, {
             "type": "investigation_complete",
-            "root_cause": scenario["expected_root_cause"],
+            "root_cause": root_cause,
             "confidence": 0.95,
             "mttr_estimate": f"{sum(s.get('estimated_minutes', 5) for s in scenario['remediation_steps'])} minutes",
             "timestamp": datetime.now(timezone.utc).isoformat(),

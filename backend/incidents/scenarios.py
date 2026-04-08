@@ -1,7 +1,8 @@
 """
 Incident scenario definitions for the Payment Control Tower.
 Each scenario represents a realistic production incident with
-a 5-Why root cause chain and remediation runbook.
+observable symptoms and a remediation runbook. Root cause analysis
+is derived at runtime by the AI agent from metrics, logs, and changes.
 """
 
 INCIDENT_SCENARIOS = [
@@ -18,13 +19,6 @@ INCIDENT_SCENARIOS = [
             "ACH transaction success rate has dropped to 12.3%. "
             "SSL handshake failures detected on payment-gateway. "
             "Investigate root cause and provide remediation steps."
-        ),
-        "expected_root_cause": (
-            "Permission error on cert-manager's renewal script (/etc/ssl/certs/renew.sh) "
-            "caused auto-renewal to silently fail 2 days ago. This was triggered by an IAM "
-            "role update (CHG-2024-0105-IAM-001) that inadvertently removed the write "
-            "permission for the cert-manager service account. The certificate expired "
-            "2 hours ago, causing all TLS connections to fail."
         ),
         "remediation_steps": [
             {
@@ -78,13 +72,6 @@ INCIDENT_SCENARIOS = [
             "Wire transfer latency has spiked to 45,000ms (SLA: 3,000ms). "
             "2,178 wire transfers are in PENDING state. IBM MQ queue at 95% capacity. "
             "Investigate root cause and provide remediation steps."
-        ),
-        "expected_root_cause": (
-            "A deployment (CHG-2024-0108-WIRE-003) changed the DB connection timeout from 2s to 120s "
-            "in wire-processor. This caused all 500 DB connections to hold open for 120s during a "
-            "period of slow DB queries, exhausting the connection pool. With no available DB connections, "
-            "wire-processor consumers stalled, causing IBM MQ queue (WIRE.OUTBOUND.PROD) to back up "
-            "to 95.4% capacity."
         ),
         "remediation_steps": [
             {
@@ -140,13 +127,6 @@ INCIDENT_SCENARIOS = [
             "HTTP 429 rate limit errors from Fedwire API at 62%. "
             "Request volume to Fedwire API is 10x normal baseline. "
             "Investigate root cause and provide remediation steps."
-        ),
-        "expected_root_cause": (
-            "DNS change (CHG-2024-0108-DNS-007) updated fedwire-api.prod.internal to a new IP, "
-            "but DNS cache was not flushed. 30% of pods still resolving to the decommissioned legacy "
-            "endpoint (10.8.42.100) which returns HTTP 403. This triggered retry logic, amplifying "
-            "Fedwire API traffic 10x. The massive retry storm exceeded Fedwire's rate limits, "
-            "causing HTTP 429 responses for ALL Zelle and RTP transactions."
         ),
         "remediation_steps": [
             {
