@@ -1,0 +1,3000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Payment Control Tower — Architecture</title>
+  <style>
+    :root {
+      --bg: #060d1a;
+      --card: #0d1829;
+      --card2: #111f35;
+      --border: #1e3a5f;
+      --accent: #3b82f6;
+      --accent2: #60a5fa;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+      --pink: #f472b6;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --dim: #475569;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    a { color: var(--accent2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── HEADER ── */
+    .header {
+      background: linear-gradient(135deg, #0d1829 0%, #0a1628 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 48px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-logo { font-size: 28px; }
+    .header-title { flex: 1; }
+    .header-title h1 { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+    .header-title p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .badge-blue { background: rgba(59,130,246,0.15); color: var(--accent2); border: 1px solid rgba(59,130,246,0.3); }
+    .badge-green { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+    .badge-amber { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+    .badge-red { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+    .badge-purple { background: rgba(167,139,250,0.15); color: var(--purple); border: 1px solid rgba(167,139,250,0.3); }
+
+    /* ── NAV ── */
+    .nav {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 48px;
+      display: flex; gap: 4px;
+      overflow-x: auto;
+    }
+    .nav a {
+      display: block; padding: 12px 16px;
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+    .nav a:hover { color: var(--text); border-color: var(--border); }
+
+    /* ── LAYOUT ── */
+    .page { max-width: 1400px; margin: 0 auto; padding: 40px 48px; }
+    .section { margin-bottom: 56px; }
+    .section-title {
+      font-size: 18px; font-weight: 800; color: #fff;
+      margin-bottom: 6px; display: flex; align-items: center; gap-10px;
+    }
+    .section-title span { margin-right: 10px; }
+    .section-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+    .card-title {
+      font-size: 13px; font-weight: 700; color: var(--accent2);
+      margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+    /* ── ARCHITECTURE DIAGRAM ── */
+    .arch-diagram {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      overflow-x: auto;
+    }
+    .arch-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; margin-bottom: 8px;
+    }
+    .arch-box {
+      border-radius: 10px; padding: 12px 18px;
+      font-size: 12px; font-weight: 700; text-align: center;
+      min-width: 130px; border: 1px solid;
+    }
+    .arch-box-blue { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.4); color: var(--accent2); }
+    .arch-box-green { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: var(--green); }
+    .arch-box-amber { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4); color: var(--amber); }
+    .arch-box-purple { background: rgba(167,139,250,0.12); border-color: rgba(167,139,250,0.4); color: var(--purple); }
+    .arch-box-pink { background: rgba(244,114,182,0.12); border-color: rgba(244,114,182,0.4); color: var(--pink); }
+    .arch-box-red { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.4); color: var(--red); }
+    .arch-arrow {
+      color: var(--dim); font-size: 18px; flex-shrink: 0;
+    }
+    .arch-arrow-v {
+      display: flex; justify-content: center; color: var(--dim); font-size: 18px;
+      margin: 0 0 8px;
+    }
+    .arch-label {
+      font-size: 10px; color: var(--dim); text-align: center;
+      margin-bottom: 16px; font-style: italic;
+    }
+    .arch-group {
+      border: 1px dashed var(--border);
+      border-radius: 12px; padding: 16px 20px; margin-bottom: 16px;
+    }
+    .arch-group-title {
+      font-size: 10px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;
+    }
+
+    /* ── CODE ── */
+    pre, code {
+      font-family: 'Fira Code', 'Cascadia Code', Consolas, monospace;
+    }
+    pre {
+      background: #060d1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-size: 12px;
+      overflow-x: auto;
+      line-height: 1.7;
+    }
+    code {
+      background: rgba(59,130,246,0.1);
+      color: var(--accent2);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .kw { color: #c792ea; }
+    .str { color: #c3e88d; }
+    .cm { color: #546e7a; font-style: italic; }
+    .fn { color: #82aaff; }
+    .num { color: #f78c6c; }
+
+    /* ── FILE TREE ── */
+    .tree {
+      background: #060d1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      font-family: 'Fira Code', Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 2;
+    }
+    .tree-dir { color: var(--accent2); font-weight: 700; }
+    .tree-file { color: var(--muted); }
+    .tree-file.key { color: var(--text); font-weight: 600; }
+    .tree-comment { color: var(--dim); font-style: italic; margin-left: 8px; }
+    .tree-indent { margin-left: 20px; display: block; }
+
+    /* ── FLOW TABLE ── */
+    table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+    }
+    th {
+      background: rgba(30,58,95,0.5);
+      color: var(--muted); font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 10px 14px; text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(30,58,95,0.4);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(30,58,95,0.2); }
+    td code { font-size: 11px; }
+
+    /* ── SCENARIO CARDS ── */
+    .scenario-card {
+      border-radius: 12px; padding: 20px;
+      border: 1px solid;
+    }
+    .scenario-1 { background: rgba(239,68,68,0.05); border-color: rgba(239,68,68,0.3); }
+    .scenario-2 { background: rgba(245,158,11,0.05); border-color: rgba(245,158,11,0.3); }
+    .scenario-3 { background: rgba(167,139,250,0.05); border-color: rgba(167,139,250,0.3); }
+    .scenario-title { font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+    .s1 .scenario-title { color: var(--red); }
+    .s2 .scenario-title { color: var(--amber); }
+    .s3 .scenario-title { color: var(--purple); }
+
+    .why-chain {
+      margin-top: 12px;
+    }
+    .why-step {
+      display: flex; gap: 10px; align-items: flex-start;
+      margin-bottom: 6px;
+    }
+    .why-num {
+      flex-shrink: 0; width: 22px; height: 22px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800;
+    }
+    .why-num-blue { background: rgba(59,130,246,0.2); color: var(--accent2); }
+    .why-num-root { background: rgba(239,68,68,0.2); color: var(--red); }
+    .why-text { font-size: 12px; color: var(--muted); }
+    .why-connector { color: var(--dim); font-size: 10px; margin-left: 11px; }
+
+    /* ── AGENT FLOW ── */
+    .agent-flow {
+      display: flex; align-items: center; gap: 0; flex-wrap: nowrap;
+      overflow-x: auto; padding-bottom: 8px;
+    }
+    .agent-node {
+      flex-shrink: 0;
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px; text-align: center;
+      min-width: 120px;
+    }
+    .agent-node-icon { font-size: 20px; margin-bottom: 4px; }
+    .agent-node-name { font-size: 11px; font-weight: 700; color: var(--text); }
+    .agent-node-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .agent-arrow { color: var(--dim); padding: 0 8px; font-size: 16px; flex-shrink: 0; }
+
+    /* ── WS MSG TYPES ── */
+    .msg-type {
+      display: inline-block;
+      padding: 3px 8px; border-radius: 4px;
+      font-family: monospace; font-size: 11px; font-weight: 700;
+    }
+    .msg-blue { background: rgba(59,130,246,0.15); color: #93c5fd; }
+    .msg-green { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+    .msg-amber { background: rgba(245,158,11,0.15); color: #fcd34d; }
+    .msg-red { background: rgba(239,68,68,0.15); color: #fca5a5; }
+    .msg-purple { background: rgba(167,139,250,0.15); color: #c4b5fd; }
+
+    /* ── TECH STACK ── */
+    .tech-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid rgba(30,58,95,0.4);
+    }
+    .tech-item:last-child { border-bottom: none; }
+    .tech-icon { font-size: 20px; width: 32px; text-align: center; flex-shrink: 0; }
+    .tech-name { font-weight: 700; font-size: 13px; }
+    .tech-desc { font-size: 12px; color: var(--muted); }
+    .tech-ver { font-size: 11px; color: var(--dim); font-family: monospace; }
+
+    /* ── TIMELINE ── */
+    .timeline { position: relative; padding-left: 24px; }
+    .timeline::before {
+      content: ''; position: absolute; left: 7px; top: 0; bottom: 0;
+      width: 2px; background: var(--border);
+    }
+    .tl-item { position: relative; margin-bottom: 20px; }
+    .tl-dot {
+      position: absolute; left: -21px; top: 4px;
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+    .tl-dot-blue { background: var(--accent); }
+    .tl-dot-green { background: var(--green); }
+    .tl-dot-amber { background: var(--amber); }
+    .tl-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .tl-body { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* ── DIVIDER ── */
+    .divider {
+      border: none; border-top: 1px solid var(--border);
+      margin: 40px 0;
+    }
+
+    /* ── SCROLLTOP ── */
+    #scrolltop {
+      position: fixed; bottom: 28px; right: 28px;
+      background: var(--accent); color: #fff;
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(59,130,246,0.4);
+      transition: opacity 0.3s;
+    }
+
+    @media (max-width: 900px) {
+      .page { padding: 24px 20px; }
+      .header { padding: 20px; }
+      .nav { padding: 0 20px; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .agent-flow { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-logo">🏦</div>
+  <div class="header-title">
+    <h1>Payment Control Tower</h1>
+    <p>End-to-End Architecture &amp; Implementation Reference</p>
+  </div>
+  <span class="badge badge-blue">AI-Powered</span>
+  <span class="badge badge-green">Full Stack</span>
+  <span class="badge badge-purple">claude-opus-4-6</span>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="#overview">Overview</a>
+  <a href="#architecture">Architecture</a>
+  <a href="#techstack">Tech Stack</a>
+  <a href="#folder">Folder Structure</a>
+  <a href="#dataflow">Data Flow</a>
+  <a href="#agents">AI Agents</a>
+  <a href="#websocket">WebSocket Protocol</a>
+  <a href="#scenarios">Incident Scenarios</a>
+  <a href="#api">API Reference</a>
+  <a href="#syntheticdata">Synthetic Data</a>
+  <a href="#simdata">📊 Data Per Simulation</a>
+  <a href="#rawdata">🔬 Raw Agent Feed</a>
+  <a href="#setup">Setup &amp; Run</a>
+</nav>
+
+<div class="page">
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 1 — OVERVIEW
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="overview">
+    <div class="section-title"><span>🎯</span> Project Overview</div>
+    <div class="section-sub">What this system does and why it exists</div>
+
+    <div class="grid-3" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-title">💡 Vision</div>
+        <p style="color:var(--muted);font-size:13px">A unified AI-powered dashboard where payment failures don't spiral into chaos. Anomalies are detected instantly, root causes diagnosed in minutes by Claude claude-opus-4-6, and resolutions triggered with a single click.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">⚡ Core Capability</div>
+        <p style="color:var(--muted);font-size:13px">Three-phase AI investigation: <strong style="color:var(--text)">Detect → Diagnose → Remediate</strong>. Claude uses 10 tools to gather evidence, then generates a 5-Why root cause chain and a runbook with executable commands.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 Coverage</div>
+        <p style="color:var(--muted);font-size:13px">Monitors <strong style="color:var(--text)">ACH, RTP, Zelle, Wire</strong> payment types. Tracks transaction metrics, system health, TLS certificates, MQ queues, DB connections, DNS, and API gateways.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔄 End-to-End Flow (30-second summary)</div>
+      <div class="agent-flow" style="margin-top:8px">
+        <div class="agent-node">
+          <div class="agent-node-icon">📊</div>
+          <div class="agent-node-name">React Dashboard</div>
+          <div class="agent-node-sub">Polls metrics every 5s</div>
+        </div>
+        <div class="agent-arrow">→</div>
+        <div class="agent-node">
+          <div class="agent-node-icon">🖱️</div>
+          <div class="agent-node-name">Simulate Incident</div>
+          <div class="agent-node-sub">User clicks button</div>
+        </div>
+        <div class="agent-arrow">→</div>
+        <div class="agent-node">
+          <div class="agent-node-icon">🔌</div>
+          <div class="agent-node-name">WebSocket</div>
+          <div class="agent-node-sub">/ws/investigate/{id}</div>
+        </div>
+        <div class="agent-arrow">→</div>
+        <div class="agent-node">
+          <div class="agent-node-icon">🤖</div>
+          <div class="agent-node-name">Claude claude-opus-4-6</div>
+          <div class="agent-node-sub">Agentic tool loop</div>
+        </div>
+        <div class="agent-arrow">→</div>
+        <div class="agent-node">
+          <div class="agent-node-icon">🔍</div>
+          <div class="agent-node-name">5-Why Analysis</div>
+          <div class="agent-node-sub">Real-time cascade</div>
+        </div>
+        <div class="agent-arrow">→</div>
+        <div class="agent-node">
+          <div class="agent-node-icon">🛠️</div>
+          <div class="agent-node-name">Remediation Plan</div>
+          <div class="agent-node-sub">Runbook commands</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 2 — ARCHITECTURE
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="architecture">
+    <div class="section-title"><span>🏗️</span> System Architecture</div>
+    <div class="section-sub">High-level component diagram showing all layers</div>
+
+    <div class="arch-diagram">
+
+      <!-- BROWSER LAYER -->
+      <div class="arch-group">
+        <div class="arch-group-title">🌐 Browser — React Frontend (localhost:5174)</div>
+        <div class="arch-row">
+          <div class="arch-box arch-box-blue">Header<br/><span style="font-size:10px;opacity:.7">Live Status</span></div>
+          <div class="arch-box arch-box-blue">KPI Cards<br/><span style="font-size:10px;opacity:.7">6 metrics</span></div>
+          <div class="arch-box arch-box-blue">Tx Charts<br/><span style="font-size:10px;opacity:.7">Recharts</span></div>
+          <div class="arch-box arch-box-blue">System Health<br/><span style="font-size:10px;opacity:.7">6 services</span></div>
+          <div class="arch-box arch-box-blue">Alerts Panel<br/><span style="font-size:10px;opacity:.7">Active alerts</span></div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="arch-row">
+          <div class="arch-box arch-box-purple">Scenario<br/>Simulator<br/><span style="font-size:10px;opacity:.7">3 scenarios</span></div>
+          <div class="arch-box arch-box-purple">Investigation<br/>Feed<br/><span style="font-size:10px;opacity:.7">Agent stream</span></div>
+          <div class="arch-box arch-box-red">5-Why<br/>Cascade<br/><span style="font-size:10px;opacity:.7">Animated</span></div>
+          <div class="arch-box arch-box-green">Remediation<br/>Runbook<br/><span style="font-size:10px;opacity:.7">Human-in-Loop</span></div>
+          <div class="arch-box arch-box-blue">Change<br/>Requests<br/><span style="font-size:10px;opacity:.7">Recent CRs</span></div>
+        </div>
+      </div>
+
+      <!-- ARROWS -->
+      <div class="arch-row">
+        <div style="color:var(--muted);font-size:12px;flex:1;text-align:center">
+          ↑↓ REST polling every 5s &nbsp;|&nbsp; ↕ WebSocket stream (investigation)
+        </div>
+      </div>
+      <div class="arch-arrow-v">⬆⬇</div>
+
+      <!-- API LAYER -->
+      <div class="arch-group">
+        <div class="arch-group-title">⚙️ FastAPI Backend (localhost:8000) — Python 3.11</div>
+        <div class="arch-row">
+          <div class="arch-box arch-box-amber">GET /api/kpis</div>
+          <div class="arch-box arch-box-amber">GET /api/metrics/current</div>
+          <div class="arch-box arch-box-amber">GET /api/alerts/active</div>
+          <div class="arch-box arch-box-amber">GET /api/system-health</div>
+        </div>
+        <div style="height:10px"></div>
+        <div class="arch-row">
+          <div class="arch-box arch-box-amber">GET /api/change-requests</div>
+          <div class="arch-box arch-box-amber">GET /api/incidents/scenarios</div>
+          <div class="arch-box arch-box-red" style="min-width:180px">WS /ws/investigate/{id}<br/><span style="font-size:10px;opacity:.7">Bidirectional stream</span></div>
+        </div>
+      </div>
+
+      <div class="arch-arrow-v">⬆⬇</div>
+
+      <!-- AGENT LAYER -->
+      <div class="arch-group">
+        <div class="arch-group-title">🤖 AI Agent Layer — orchestrator.py</div>
+        <div class="arch-row">
+          <div class="arch-box arch-box-purple" style="min-width:160px">Phase 1<br/>Evidence Collection<br/><span style="font-size:10px;opacity:.7">Claude tool-use loop</span></div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box arch-box-purple" style="min-width:160px">Phase 2<br/>5-Why Generation<br/><span style="font-size:10px;opacity:.7">Separate Claude call</span></div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box arch-box-purple" style="min-width:160px">Phase 3<br/>Remediation Plan<br/><span style="font-size:10px;opacity:.7">Scenario runbook</span></div>
+        </div>
+      </div>
+
+      <div class="arch-arrow-v">⬆⬇</div>
+
+      <!-- TOOLS + DATA LAYER -->
+      <div class="arch-row" style="flex-wrap:wrap;gap:10px;justify-content:center">
+        <div class="arch-group" style="margin:0;flex:1;min-width:280px">
+          <div class="arch-group-title">🔧 10 Claude Tools — tools.py</div>
+          <div class="arch-row" style="flex-wrap:wrap;gap:8px">
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">get_transaction<br/>_metrics</div>
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">get_system<br/>_health_status</div>
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">search_application<br/>_logs</div>
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">get_recent<br/>_change_requests</div>
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">check_certificate<br/>_status</div>
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">get_mq_queue<br/>_metrics</div>
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">get_database<br/>_connection_metrics</div>
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">get_api_gateway<br/>_metrics</div>
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">get_historical<br/>_similar_incidents</div>
+            <div class="arch-box arch-box-green" style="min-width:110px;font-size:11px">get_monitor<br/>_alerts</div>
+          </div>
+        </div>
+        <div class="arch-group" style="margin:0;flex:0 0 240px">
+          <div class="arch-group-title">🗄️ Synthetic Data — synthetic.py</div>
+          <div style="font-size:12px;color:var(--muted);line-height:2">
+            📈 Transaction metrics (4 types)<br/>
+            🕐 24h historical hourly data<br/>
+            🚨 Scenario-specific alerts<br/>
+            🖥️ Service health statuses<br/>
+            📋 Application logs + traces<br/>
+            🔄 Change request history<br/>
+            🔐 Certificate status<br/>
+            📨 IBM MQ queue metrics<br/>
+            🗃️ DB connection pool stats<br/>
+            🌐 API gateway metrics<br/>
+            📚 Historical incidents
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-arrow-v">⬆⬇</div>
+
+      <!-- ANTHROPIC API -->
+      <div class="arch-row">
+        <div class="arch-box arch-box-pink" style="min-width:300px">
+          🧠 Anthropic API — claude-opus-4-6<br/>
+          <span style="font-size:10px;opacity:.7">Tool use · Streaming · JSON structured output</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 3 — TECH STACK
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="techstack">
+    <div class="section-title"><span>🛠️</span> Technology Stack</div>
+    <div class="section-sub">Every library, framework, and tool used — with purpose</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">⚙️ Backend</div>
+        <div class="tech-item">
+          <div class="tech-icon">🐍</div>
+          <div>
+            <div class="tech-name">Python 3.11 <span class="tech-ver">core runtime</span></div>
+            <div class="tech-desc">Type-annotated async backend. Uses <code>asyncio</code> for concurrent WebSocket streaming and agent tool execution.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">⚡</div>
+          <div>
+            <div class="tech-name">FastAPI 0.115 <span class="tech-ver">web framework</span></div>
+            <div class="tech-desc">Async REST + WebSocket endpoints. Built-in OpenAPI docs at <code>/docs</code>. CORS middleware for dev.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">🦄</div>
+          <div>
+            <div class="tech-name">Uvicorn 0.30 <span class="tech-ver">ASGI server</span></div>
+            <div class="tech-desc">Production-grade ASGI server with hot-reload for development (<code>--reload</code> flag).</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">🤖</div>
+          <div>
+            <div class="tech-name">Anthropic SDK 0.40 <span class="tech-ver">AI backbone</span></div>
+            <div class="tech-desc">Official Python client for Claude API. Uses <code>client.messages.create()</code> with <code>tool_choice</code> for the agentic investigation loop.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">✅</div>
+          <div>
+            <div class="tech-name">Pydantic 2.9 <span class="tech-ver">validation</span></div>
+            <div class="tech-desc">Data validation for API responses. FastAPI uses Pydantic models for request/response serialization.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">🔢</div>
+          <div>
+            <div class="tech-name">NumPy 1.26 <span class="tech-ver">data generation</span></div>
+            <div class="tech-desc">Used in <code>synthetic.py</code> to generate realistic metric distributions (normal, uniform, spike patterns).</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">🔑</div>
+          <div>
+            <div class="tech-name">python-dotenv 1.0 <span class="tech-ver">config</span></div>
+            <div class="tech-desc">Loads <code>backend/.env</code> for <code>ANTHROPIC_API_KEY</code>. Fails gracefully if missing — shows setup instructions in UI.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌐 Frontend</div>
+        <div class="tech-item">
+          <div class="tech-icon">⚛️</div>
+          <div>
+            <div class="tech-name">React 18.3 <span class="tech-ver">UI framework</span></div>
+            <div class="tech-desc">Component tree with hooks for state. <code>useState</code>, <code>useEffect</code>, <code>useCallback</code>, <code>useRef</code> for investigation lifecycle management.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">🔷</div>
+          <div>
+            <div class="tech-name">TypeScript 5.6 <span class="tech-ver">type safety</span></div>
+            <div class="tech-desc">All components and hooks typed. <code>types.ts</code> defines interfaces for all WebSocket messages, metrics, and scenarios.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">⚡</div>
+          <div>
+            <div class="tech-name">Vite 5.4 <span class="tech-ver">build tool</span></div>
+            <div class="tech-desc">Near-instant dev server HMR. Proxy config routes <code>/api/*</code> and <code>/ws/*</code> to FastAPI backend on port 8000.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">🎨</div>
+          <div>
+            <div class="tech-name">Tailwind CSS 3.4 <span class="tech-ver">styling</span></div>
+            <div class="tech-desc">Dark financial theme. Custom colors: <code>navy-900</code> (#060d1a), <code>card-border</code> (#1e3a5f). Utility classes for all responsive layout.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">📊</div>
+          <div>
+            <div class="tech-name">Recharts 2.13 <span class="tech-ver">charts</span></div>
+            <div class="tech-desc">AreaChart for 24h transaction history (4 series). BarChart with per-bar <code>&lt;Cell&gt;</code> for success rates. Custom dark-themed axes.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">✨</div>
+          <div>
+            <div class="tech-name">Framer Motion 11.11 <span class="tech-ver">animation</span></div>
+            <div class="tech-desc">Slide-up fade-in for investigation feed items. Used for 5-Why cascade card entrance animations.</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">🔣</div>
+          <div>
+            <div class="tech-name">Lucide React 0.456 <span class="tech-ver">icons</span></div>
+            <div class="tech-desc">SVG icon library. Used throughout: <code>ShieldAlert</code>, <code>Layers</code>, <code>RefreshCw</code>, <code>AlertTriangle</code>, <code>CheckCircle</code>, etc.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 4 — FOLDER STRUCTURE
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="folder">
+    <div class="section-title"><span>📁</span> Folder Structure</div>
+    <div class="section-sub">Every file in the project with its purpose</div>
+
+    <div class="grid-2">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Backend</div>
+        <div class="tree">
+<span class="tree-dir">backend/</span>
+<span class="tree-indent">
+  <span class="tree-file key">.env.example</span><span class="tree-comment">← Copy → .env, add ANTHROPIC_API_KEY</span>
+  <span class="tree-file key">.env</span><span class="tree-comment">← Gitignored. Contains actual API key</span>
+  <span class="tree-file key">main.py</span><span class="tree-comment">← FastAPI app, 8 endpoints + WS</span>
+  <span class="tree-file key">config.py</span><span class="tree-comment">← Loads .env, sets MODEL constant</span>
+  <span class="tree-file">requirements.txt</span><span class="tree-comment">← 7 Python dependencies</span>
+  <span class="tree-file">start.sh</span><span class="tree-comment">← One-command startup script</span>
+  <br/>
+  <span class="tree-dir">agents/</span>
+  <span class="tree-indent">
+    <span class="tree-file key">orchestrator.py</span><span class="tree-comment">← 3-phase investigation engine</span>
+    <span class="tree-file key">tools.py</span><span class="tree-comment">← 10 Claude tool schemas + executor</span>
+    <span class="tree-file">__init__.py</span>
+  </span>
+  <br/>
+  <span class="tree-dir">data/</span>
+  <span class="tree-indent">
+    <span class="tree-file key">synthetic.py</span><span class="tree-comment">← 11 data generators (scenario-aware)</span>
+    <span class="tree-file">__init__.py</span>
+  </span>
+  <br/>
+  <span class="tree-dir">incidents/</span>
+  <span class="tree-indent">
+    <span class="tree-file key">scenarios.py</span><span class="tree-comment">← 3 scenario dicts with runbooks</span>
+    <span class="tree-file">__init__.py</span>
+  </span>
+</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Frontend</div>
+        <div class="tree">
+<span class="tree-dir">frontend/</span>
+<span class="tree-indent">
+  <span class="tree-file key">package.json</span><span class="tree-comment">← React 18, Recharts, Framer Motion</span>
+  <span class="tree-file key">vite.config.ts</span><span class="tree-comment">← Proxy /api/* → :8000</span>
+  <span class="tree-file">tailwind.config.js</span><span class="tree-comment">← Custom dark financial colors</span>
+  <span class="tree-file">tsconfig.json</span>
+  <span class="tree-file">index.html</span><span class="tree-comment">← Entry point</span>
+  <br/>
+  <span class="tree-dir">src/</span>
+  <span class="tree-indent">
+    <span class="tree-file key">App.tsx</span><span class="tree-comment">← Root: state mgmt, WS routing, layout</span>
+    <span class="tree-file key">types.ts</span><span class="tree-comment">← All TypeScript interfaces</span>
+    <span class="tree-file">main.tsx</span><span class="tree-comment">← React 18 createRoot entry</span>
+    <span class="tree-file">index.css</span><span class="tree-comment">← Tailwind + custom animations</span>
+    <br/>
+    <span class="tree-dir">components/</span>
+    <span class="tree-indent">
+      <span class="tree-file key">FiveWhyAnalysis.tsx</span><span class="tree-comment">← Animated cascade ⭐</span>
+      <span class="tree-file key">InvestigationPanel.tsx</span><span class="tree-comment">← Real-time agent feed</span>
+      <span class="tree-file key">ScenarioSimulator.tsx</span><span class="tree-comment">← 3 scenario cards</span>
+      <span class="tree-file key">RemediationPanel.tsx</span><span class="tree-comment">← Runbook + execute</span>
+      <span class="tree-file">Header.tsx</span><span class="tree-comment">← Logo, time, status</span>
+      <span class="tree-file">KPICards.tsx</span><span class="tree-comment">← 6 top metric cards</span>
+      <span class="tree-file">TransactionChart.tsx</span><span class="tree-comment">← Area + bar charts</span>
+      <span class="tree-file">SystemHealthPanel.tsx</span><span class="tree-comment">← Service health grid</span>
+      <span class="tree-file">AlertsPanel.tsx</span><span class="tree-comment">← Active alerts list</span>
+      <span class="tree-file">ChangeRequestsPanel.tsx</span><span class="tree-comment">← Recent CRs</span>
+      <span class="tree-file">LiveIndicator.tsx</span><span class="tree-comment">← Pulsing green dot</span>
+    </span>
+    <br/>
+    <span class="tree-dir">hooks/</span>
+    <span class="tree-indent">
+      <span class="tree-file key">useWebSocket.ts</span><span class="tree-comment">← WS lifecycle + reconnect</span>
+      <span class="tree-file key">useMetrics.ts</span><span class="tree-comment">← 5s polling hook</span>
+    </span>
+  </span>
+</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px" class="card">
+      <div class="card-title">📌 Root Level Files</div>
+      <table>
+        <tr><th>File</th><th>Purpose</th></tr>
+        <tr><td><code>README.md</code></td><td>Setup instructions, quick start guide</td></tr>
+        <tr><td><code>architecture.html</code></td><td>This document — full architecture reference</td></tr>
+        <tr><td><code>.gitignore</code></td><td>Excludes <code>.env</code>, <code>node_modules/</code>, <code>__pycache__/</code>, <code>dist/</code></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 5 — DATA FLOW
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="dataflow">
+    <div class="section-title"><span>🔄</span> Data Flow</div>
+    <div class="section-sub">Detailed sequence of events from page load to investigation complete</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📡 Normal Polling Flow (every 5 seconds)</div>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-dot tl-dot-blue"></div>
+            <div class="tl-title">useMetrics hook fires</div>
+            <div class="tl-body"><code>GET /api/kpis?scenario_id=X</code> → KPI cards update<br/><code>GET /api/metrics/current?scenario_id=X</code> → charts refresh<br/><code>GET /api/alerts/active?scenario_id=X</code> → alerts panel<br/><code>GET /api/system-health?scenario_id=X</code> → service health</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot tl-dot-blue"></div>
+            <div class="tl-title">App.tsx state updates</div>
+            <div class="tl-body">React re-renders affected components with new data. Recharts animates transitions. Alert count badge updates.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot tl-dot-blue"></div>
+            <div class="tl-title">Backend returns scenario-aware data</div>
+            <div class="tl-body"><code>synthetic.py</code> checks <code>scenario_id</code> param and injects failure patterns: low success rates, high latency, critical service statuses.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔌 One-Time Loads</div>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-dot tl-dot-amber"></div>
+            <div class="tl-title">Page Load</div>
+            <div class="tl-body"><code>GET /api/incidents/scenarios</code> — loads 3 scenario cards into ScenarioSimulator.<br/><code>GET /api/change-requests</code> — loads recent CRs into sidebar.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot tl-dot-amber"></div>
+            <div class="tl-title">Historical Chart</div>
+            <div class="tl-body"><code>GET /api/metrics/historical?hours=24</code> — 24 hourly data points, each with ACH/RTP/Zelle/Wire volumes for the AreaChart.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px" class="card">
+      <div class="card-title">🤖 Investigation WebSocket Flow (triggered by SIMULATE button)</div>
+      <div style="overflow-x:auto">
+        <table>
+          <tr>
+            <th>#</th><th>Who</th><th>Event</th><th>Detail</th>
+          </tr>
+          <tr>
+            <td>1</td>
+            <td><span class="badge badge-blue">Frontend</span></td>
+            <td>User clicks SIMULATE</td>
+            <td>Sets <code>activeScenario = N</code>. Calls <code>connect(N)</code> from <code>useWebSocket</code>.</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td><span class="badge badge-blue">Frontend</span></td>
+            <td>WebSocket opens</td>
+            <td><code>ws://localhost:5174/ws/investigate/N</code> → proxied to <code>ws://localhost:8000/ws/investigate/N</code></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td><span class="badge badge-amber">Backend</span></td>
+            <td>Accepts connection</td>
+            <td><code>await websocket.accept()</code>. Looks up scenario from <code>INCIDENT_SCENARIOS[N]</code>. Calls <code>run_investigation()</code>.</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td><span class="badge badge-amber">Backend</span></td>
+            <td>Phase 1: Data collection</td>
+            <td>Sends <code>phase_start</code> message. Calls Claude API with 10 tool schemas. Agentic loop: Claude calls tools → backend executes against synthetic data → feeds result back to Claude. Up to 12 iterations.</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td><span class="badge badge-purple">Claude</span></td>
+            <td>Tool calls (6–10 tools)</td>
+            <td>Streams <code>tool_call</code> → <code>tool_result</code> → <code>finding</code> messages per tool. <code>agent_thinking</code> for Claude's reasoning text.</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td><span class="badge badge-amber">Backend</span></td>
+            <td>Phase 2: 5-Why analysis</td>
+            <td>Separate Claude call with evidence summary. Parses JSON array of 5 Why steps. Streams each step with 1.5s delay → animated cascade in UI.</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td><span class="badge badge-amber">Backend</span></td>
+            <td>Phase 3: Remediation</td>
+            <td>Reads <code>scenario["remediation_steps"]</code>. Streams each step (5 steps) with 0.6s delay.</td>
+          </tr>
+          <tr>
+            <td>8</td>
+            <td><span class="badge badge-green">Complete</span></td>
+            <td>investigation_complete</td>
+            <td>Sends root cause, confidence (0.95), MTTR estimate. Frontend sets <code>investigationStatus = 'complete'</code>.</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 6 — AI AGENTS
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="agents">
+    <div class="section-title"><span>🤖</span> AI Agent Architecture</div>
+    <div class="section-sub">How Claude agents investigate incidents using tool use</div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">🔁 Agentic Tool-Use Loop (orchestrator.py)</div>
+      <pre><span class="kw">while</span> iteration &lt; max_iterations (12):
+    response = client.messages.create(
+        model=<span class="str">"claude-opus-4-6"</span>,
+        tools=TOOL_SCHEMAS,          <span class="cm"># 10 tool definitions</span>
+        messages=messages,           <span class="cm"># Conversation history</span>
+    )
+
+    <span class="kw">for</span> block <span class="kw">in</span> response.content:
+        <span class="kw">if</span> block.type == <span class="str">"text"</span>:
+            → stream <span class="fn">agent_thinking</span> message to WebSocket
+
+        <span class="kw">elif</span> block.type == <span class="str">"tool_use"</span>:
+            result = <span class="fn">execute_tool</span>(block.name, block.input, scenario_id)
+            → stream <span class="fn">tool_call</span> + <span class="fn">tool_result</span> + <span class="fn">finding</span> to WebSocket
+            tool_results.append(result)
+
+    <span class="kw">if</span> tool_calls_made:
+        messages.append({<span class="str">"role"</span>: <span class="str">"assistant"</span>, <span class="str">"content"</span>: response.content})
+        messages.append({<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: tool_results})
+    <span class="kw">else</span>:
+        <span class="kw">break</span>  <span class="cm"># Claude done calling tools</span></pre>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="card">
+        <div class="card-title">🎭 Virtual Agent Names</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">
+          The orchestrator rotates displayed agent names as iteration progresses, giving the impression of multiple specialized agents working in parallel. All are backed by the same Claude instance.
+        </p>
+        <table>
+          <tr><th>Iteration</th><th>Displayed Agent</th><th>Focus</th></tr>
+          <tr><td>1–2</td><td>📊 Metrics Collector</td><td>Transaction metrics, system health</td></tr>
+          <tr><td>3–4</td><td>📋 Log Analyst</td><td>Application logs, error patterns</td></tr>
+          <tr><td>5–6</td><td>🔄 Change Tracker</td><td>Recent deployments, change requests</td></tr>
+          <tr><td>7–8</td><td>📚 Historical Correlator</td><td>Similar past incidents</td></tr>
+          <tr><td>9+</td><td>🧠 RCA Engine</td><td>Root cause synthesis</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔍 5-Why Generation (separate Claude call)</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">After tool collection completes, a fresh Claude call synthesizes evidence into a 5-Why chain:</p>
+        <pre style="font-size:11px"><span class="cm"># Phase 2 prompt structure</span>
+prompt = f<span class="str">"""
+INCIDENT: {scenario['name']}
+EVIDENCE: {evidence_summary}
+KNOWN CONTEXT: {scenario['expected_root_cause']}
+
+Generate exactly 5 Why steps as JSON:
+[
+  {{
+    "step": 1,
+    "question": "Why are payments failing?",
+    "answer": "...",
+    "evidence": ["metric1", "log entry", ...]
+  }},
+  ...
+]
+"""</span></pre>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px">Fallback hardcoded 5-Why chains ensure the UI always works even if the API call fails.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔧 Tool Schema Example</div>
+      <div class="grid-2">
+        <pre style="font-size:11px">{
+  <span class="str">"name"</span>: <span class="str">"check_certificate_status"</span>,
+  <span class="str">"description"</span>: <span class="str">"Check TLS certificate validity
+  and auto-renewal status. Returns expiry
+  date, renewal status, and renewal errors.
+  Use when SSL/TLS errors are present."</span>,
+  <span class="str">"input_schema"</span>: {
+    <span class="str">"type"</span>: <span class="str">"object"</span>,
+    <span class="str">"properties"</span>: {
+      <span class="str">"service_name"</span>: {
+        <span class="str">"type"</span>: <span class="str">"string"</span>,
+        <span class="str">"description"</span>: <span class="str">"Service hostname"</span>
+      }
+    },
+    <span class="str">"required"</span>: [<span class="str">"service_name"</span>]
+  }
+}</pre>
+        <pre style="font-size:11px"><span class="cm"># Tool result (Scenario 1 active)</span>
+{
+  <span class="str">"payment-gateway.prod.internal"</span>: {
+    <span class="str">"status"</span>: <span class="str">"EXPIRED"</span>,
+    <span class="str">"subject"</span>: <span class="str">"CN=payment-gateway.prod"</span>,
+    <span class="str">"expired_at"</span>: <span class="str">"2024-01-08T11:23:00Z"</span>,
+    <span class="str">"auto_renewal"</span>: {
+      <span class="str">"enabled"</span>: <span class="kw">true</span>,
+      <span class="str">"last_attempt"</span>: <span class="str">"2024-01-06T03:00:00Z"</span>,
+      <span class="str">"last_status"</span>: <span class="str">"FAILED"</span>,
+      <span class="str">"error"</span>: <span class="str">"PermissionError [Errno 13]
+        Permission denied: '/etc/ssl/
+        certs/renew.sh'"</span>
+    }
+  }
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 7 — WEBSOCKET PROTOCOL
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="websocket">
+    <div class="section-title"><span>🔌</span> WebSocket Protocol</div>
+    <div class="section-sub">All message types streamed from backend to frontend</div>
+
+    <table>
+      <tr>
+        <th>Message Type</th>
+        <th>Sent When</th>
+        <th>Key Fields</th>
+        <th>Frontend Action</th>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-blue">phase_start</span></td>
+        <td>Start of each investigation phase</td>
+        <td><code>phase</code>, <code>message</code>, <code>scenario</code></td>
+        <td>Adds header entry to investigation feed</td>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-blue">agent_start</span></td>
+        <td>Before first tool call in data collection</td>
+        <td><code>agent</code>, <code>message</code></td>
+        <td>Shows "Fetching metrics..." in feed</td>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-blue">agent_thinking</span></td>
+        <td>Each Claude text block during tool loop</td>
+        <td><code>agent</code>, <code>content</code>, <code>timestamp</code></td>
+        <td>Renders in italic gray as reasoning text</td>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-amber">tool_call</span></td>
+        <td>Before each tool execution</td>
+        <td><code>tool</code>, <code>params</code>, <code>agent</code></td>
+        <td>Shows tool name + params in feed (expandable)</td>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-amber">tool_result</span></td>
+        <td>After each tool returns data</td>
+        <td><code>tool</code>, <code>data</code>, <code>agent</code></td>
+        <td>Shows raw JSON result (collapsible)</td>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-red">finding</span></td>
+        <td>When a tool result has critical/warning severity</td>
+        <td><code>agent</code>, <code>severity</code>, <code>content</code>, <code>data</code></td>
+        <td>Highlighted card in feed with severity badge</td>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-purple">five_why_step</span></td>
+        <td>Each Why step (1.5s apart)</td>
+        <td><code>step</code>, <code>question</code>, <code>answer</code>, <code>evidence</code>, <code>is_root_cause</code></td>
+        <td>Adds card to FiveWhyAnalysis cascade with animation</td>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-purple">remediation_step</span></td>
+        <td>Each runbook step (0.6s apart)</td>
+        <td><code>step</code>, <code>action</code>, <code>command</code>, <code>risk</code>, <code>requires_approval</code></td>
+        <td>Adds to RemediationPanel with Execute button</td>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-green">investigation_complete</span></td>
+        <td>End of investigation</td>
+        <td><code>root_cause</code>, <code>confidence</code>, <code>mttr_estimate</code></td>
+        <td>Sets status to complete, shows summary banner</td>
+      </tr>
+      <tr>
+        <td><span class="msg-type msg-red">error</span></td>
+        <td>API error or missing key</td>
+        <td><code>error_type</code>, <code>message</code></td>
+        <td>Shows error card with setup instructions if no API key</td>
+      </tr>
+    </table>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 8 — INCIDENT SCENARIOS
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="scenarios">
+    <div class="section-title"><span>🚨</span> Incident Scenarios</div>
+    <div class="section-sub">Three P1 production incidents — each with a unique root cause chain</div>
+
+    <div class="grid-3">
+      <!-- SCENARIO 1 -->
+      <div class="scenario-card scenario-1 s1">
+        <div>🔐 <span class="badge badge-red">P1</span></div>
+        <div class="scenario-title" style="margin-top:8px">Scenario 1: TLS Certificate Expiry</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">ACH payments failing with SSL handshake errors. Auto-renewal silently failed after IAM change.</div>
+        <div style="font-size:11px;color:var(--dim);margin-bottom:4px">AFFECTED: ACH · payment-gateway · cert-manager</div>
+        <div style="font-size:11px;color:var(--dim);margin-bottom:12px">SYMPTOM: ACH success rate → 12.3%, SSL_HANDSHAKE_FAILURE errors</div>
+        <div class="why-chain">
+          <div class="why-step">
+            <div class="why-num why-num-blue">1</div>
+            <div class="why-text">ACH transactions failing with SSL errors</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-blue">2</div>
+            <div class="why-text">Payment gateway rejecting all TLS connections</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-blue">3</div>
+            <div class="why-text">TLS certificate expired 2 hours ago</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-blue">4</div>
+            <div class="why-text">Auto-renewal failed with PermissionError on renew.sh</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-root">5</div>
+            <div class="why-text" style="color:var(--red);font-weight:600">IAM hardening (CHG-2024-0105-IAM-001) removed cert-manager write access to cert storage</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENARIO 2 -->
+      <div class="scenario-card scenario-2 s2">
+        <div>📨 <span class="badge badge-amber">P1</span></div>
+        <div class="scenario-title" style="margin-top:8px">Scenario 2: MQ Queue Saturation</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Wire transfers stuck in PENDING, 45s latency. IBM MQ at 95% capacity, consumers stalled.</div>
+        <div style="font-size:11px;color:var(--dim);margin-bottom:4px">AFFECTED: Wire · mq-service · wire-processor · db-cluster</div>
+        <div style="font-size:11px;color:var(--dim);margin-bottom:12px">SYMPTOM: Wire latency → 45,000ms, 2,178 stuck transactions</div>
+        <div class="why-chain">
+          <div class="why-step">
+            <div class="why-num why-num-blue">1</div>
+            <div class="why-text">Wire transfers stuck in PENDING, 45s latency</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-blue">2</div>
+            <div class="why-text">IBM MQ WIRE.OUTBOUND.PROD at 95.4% (9,540/10,000 msgs)</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-blue">3</div>
+            <div class="why-text">Consumer throughput dropped from 45 msg/s to 0.8 msg/s</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-blue">4</div>
+            <div class="why-text">DB connection pool 100% exhausted (500/500 used)</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-root">5</div>
+            <div class="why-text" style="color:var(--amber);font-weight:600">CHG-2024-0108-WIRE-003 changed DB connect_timeout: 2s → 120s, causing connections to hold open instead of fast-failing</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENARIO 3 -->
+      <div class="scenario-card scenario-3 s3">
+        <div>🔄 <span class="badge badge-purple">P1</span></div>
+        <div class="scenario-title" style="margin-top:8px">Scenario 3: API Retry Storm</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Zelle + RTP failing with HTTP 429. Fedwire API traffic 10x normal. DNS misconfiguration triggering retries.</div>
+        <div style="font-size:11px;color:var(--dim);margin-bottom:4px">AFFECTED: Zelle · RTP · api-gateway · dns-service</div>
+        <div style="font-size:11px;color:var(--dim);margin-bottom:12px">SYMPTOM: Zelle 31.4%, RTP 28.9%, Fedwire 429 at 62%</div>
+        <div class="why-chain">
+          <div class="why-step">
+            <div class="why-num why-num-blue">1</div>
+            <div class="why-text">Zelle + RTP payments failing with HTTP 429</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-blue">2</div>
+            <div class="why-text">Fedwire API rate limiting: 48,200 RPS vs 5,000 RPS quota</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-blue">3</div>
+            <div class="why-text">Retry storm amplifying traffic 10.2x</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-blue">4</div>
+            <div class="why-text">30% of DNS requests resolving to decommissioned IP (10.8.42.100) → HTTP 403 → triggers retries</div>
+          </div>
+          <div class="why-connector">↓</div>
+          <div class="why-step">
+            <div class="why-num why-num-root">5</div>
+            <div class="why-text" style="color:var(--purple);font-weight:600">CHG-2024-0108-DNS-007 updated DNS record but CoreDNS cache was never flushed — stale entries persisted</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 9 — API REFERENCE
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="api">
+    <div class="section-title"><span>📡</span> API Reference</div>
+    <div class="section-sub">All REST endpoints and the WebSocket endpoint</div>
+
+    <div class="card">
+      <table>
+        <tr>
+          <th>Method</th><th>Endpoint</th><th>Query Params</th><th>Returns</th><th>Used By</th>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">GET</span></td>
+          <td><code>/api/kpis</code></td>
+          <td><code>scenario_id?</code></td>
+          <td>total_tps, success_rate, failed_count, avg_latency, alerts, revenue_at_risk, sla_pct</td>
+          <td>KPICards.tsx</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">GET</span></td>
+          <td><code>/api/metrics/current</code></td>
+          <td><code>scenario_id?</code></td>
+          <td>payment_types dict with ACH/RTP/Zelle/Wire metrics each</td>
+          <td>TransactionChart.tsx</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">GET</span></td>
+          <td><code>/api/metrics/historical</code></td>
+          <td><code>hours?=24</code></td>
+          <td>Array of 24 hourly snapshots with 4-payment-type volumes</td>
+          <td>TransactionChart.tsx (AreaChart)</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">GET</span></td>
+          <td><code>/api/alerts/active</code></td>
+          <td><code>scenario_id?</code></td>
+          <td>Array of alerts with severity, message, service, timestamp</td>
+          <td>AlertsPanel.tsx</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">GET</span></td>
+          <td><code>/api/system-health</code></td>
+          <td><code>scenario_id?</code></td>
+          <td>Dict of 6 services → status (OK/WARNING/CRITICAL), latency, metric</td>
+          <td>SystemHealthPanel.tsx</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">GET</span></td>
+          <td><code>/api/change-requests</code></td>
+          <td><code>days?=7</code></td>
+          <td>Array of CRs with CR number, description, deployer, risk, time</td>
+          <td>ChangeRequestsPanel.tsx</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">GET</span></td>
+          <td><code>/api/incidents/scenarios</code></td>
+          <td>—</td>
+          <td>Slim list of 3 scenario objects (metadata, no remediation steps)</td>
+          <td>ScenarioSimulator.tsx</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">GET</span></td>
+          <td><code>/health</code></td>
+          <td>—</td>
+          <td><code>{"status":"ok","model":"claude-opus-4-6"}</code></td>
+          <td>Load balancer probe</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-purple">WS</span></td>
+          <td><code>/ws/investigate/{scenario_id}</code></td>
+          <td>Path param</td>
+          <td>Stream of JSON messages (see WebSocket Protocol section)</td>
+          <td>useWebSocket.ts</td>
+        </tr>
+      </table>
+    </div>
+
+    <div style="margin-top:16px" class="card">
+      <div class="card-title">📖 Interactive API Docs</div>
+      <p style="font-size:13px;color:var(--muted)">
+        FastAPI auto-generates Swagger UI at <a href="http://localhost:8000/docs" target="_blank">http://localhost:8000/docs</a> and ReDoc at <a href="http://localhost:8000/redoc" target="_blank">http://localhost:8000/redoc</a> when the backend is running.
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 10 — SYNTHETIC DATA
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="syntheticdata">
+    <div class="section-title"><span>🗄️</span> Synthetic Data Layer</div>
+    <div class="section-sub">How realistic test data is generated for each scenario</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📈 Metric Injection Per Scenario</div>
+        <table>
+          <tr><th>Metric</th><th>Baseline</th><th>Scenario 1</th><th>Scenario 2</th><th>Scenario 3</th></tr>
+          <tr><td>ACH Success Rate</td><td>99.2%</td><td style="color:var(--red)">12.3%</td><td>99.1%</td><td>99.0%</td></tr>
+          <tr><td>Wire Success Rate</td><td>99.5%</td><td>99.4%</td><td style="color:var(--red)">23.7%</td><td>99.3%</td></tr>
+          <tr><td>Zelle Success Rate</td><td>99.3%</td><td>99.1%</td><td>99.2%</td><td style="color:var(--red)">31.4%</td></tr>
+          <tr><td>RTP Success Rate</td><td>99.4%</td><td>99.3%</td><td>99.1%</td><td style="color:var(--red)">28.9%</td></tr>
+          <tr><td>Wire Avg Latency</td><td>682ms</td><td>700ms</td><td style="color:var(--red)">45,000ms</td><td>690ms</td></tr>
+          <tr><td>Revenue at Risk</td><td>$0</td><td style="color:var(--red)">$2.3M</td><td style="color:var(--red)">$5.1M</td><td style="color:var(--red)">$3.7M</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">🔧 Data Generator Functions</div>
+        <table>
+          <tr><th>Function</th><th>Returns</th></tr>
+          <tr><td><code>get_current_metrics(scenario_id)</code></td><td>Payment metrics, injected failures</td></tr>
+          <tr><td><code>get_historical_metrics(hours)</code></td><td>24h hourly data for charts</td></tr>
+          <tr><td><code>get_active_alerts(scenario_id)</code></td><td>P1/P2/P3 alert objects</td></tr>
+          <tr><td><code>get_system_health(scenario_id)</code></td><td>6 service statuses</td></tr>
+          <tr><td><code>get_logs(scenario_id, query, severity)</code></td><td>Log entries with stack traces</td></tr>
+          <tr><td><code>get_change_requests(days)</code></td><td>Deployment records with risk</td></tr>
+          <tr><td><code>get_certificate_status(scenario_id)</code></td><td>Cert expiry + renewal details</td></tr>
+          <tr><td><code>get_mq_metrics(scenario_id)</code></td><td>Queue depth, consumer rates</td></tr>
+          <tr><td><code>get_database_metrics(scenario_id)</code></td><td>Connection pool stats</td></tr>
+          <tr><td><code>get_api_metrics(scenario_id)</code></td><td>Rate limit, RPS, error rates</td></tr>
+          <tr><td><code>get_similar_incidents()</code></td><td>Historical incident knowledge base</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 11 — SETUP & RUN
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="setup">
+    <div class="section-title"><span>🚀</span> Setup &amp; Run</div>
+    <div class="section-sub">Get the full stack running locally in under 5 minutes</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">⚙️ Backend Setup</div>
+        <pre><span class="cm"># 1. Navigate to backend</span>
+<span class="fn">cd</span> payment-control-tower/backend
+
+<span class="cm"># 2. Configure API key</span>
+<span class="fn">cp</span> .env.example .env
+<span class="cm"># Edit .env → add ANTHROPIC_API_KEY=sk-ant-...</span>
+
+<span class="cm"># 3. Install dependencies</span>
+<span class="fn">pip</span> install -r requirements.txt
+
+<span class="cm"># 4. Start server</span>
+<span class="fn">uvicorn</span> main:app --reload --port 8000
+
+<span class="cm"># Verify:</span>
+<span class="fn">curl</span> http://localhost:8000/health
+<span class="cm"># → {"status":"ok","model":"claude-opus-4-6"}</span></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌐 Frontend Setup</div>
+        <pre><span class="cm"># 1. Navigate to frontend</span>
+<span class="fn">cd</span> payment-control-tower/frontend
+
+<span class="cm"># 2. Install dependencies (already done)</span>
+<span class="fn">npm</span> install
+
+<span class="cm"># 3. Start dev server</span>
+<span class="fn">npm</span> run dev
+
+<span class="cm"># Opens on http://localhost:5173
+# (or 5174 if 5173 is in use)</span>
+
+<span class="cm"># Build for production:</span>
+<span class="fn">npm</span> run build
+<span class="cm"># Output → frontend/dist/</span></pre>
+      </div>
+    </div>
+
+    <div style="margin-top:16px" class="card">
+      <div class="card-title">🔗 Service URLs</div>
+      <div class="grid-4">
+        <div style="text-align:center;padding:16px">
+          <div style="font-size:24px;margin-bottom:8px">🖥️</div>
+          <div style="font-weight:700;color:var(--text)">Dashboard</div>
+          <a href="http://localhost:5174" target="_blank" style="font-size:12px">localhost:5174</a>
+        </div>
+        <div style="text-align:center;padding:16px">
+          <div style="font-size:24px;margin-bottom:8px">⚡</div>
+          <div style="font-weight:700;color:var(--text)">FastAPI</div>
+          <a href="http://localhost:8000" target="_blank" style="font-size:12px">localhost:8000</a>
+        </div>
+        <div style="text-align:center;padding:16px">
+          <div style="font-size:24px;margin-bottom:8px">📖</div>
+          <div style="font-weight:700;color:var(--text)">Swagger UI</div>
+          <a href="http://localhost:8000/docs" target="_blank" style="font-size:12px">localhost:8000/docs</a>
+        </div>
+        <div style="text-align:center;padding:16px">
+          <div style="font-size:24px;margin-bottom:8px">📦</div>
+          <div style="font-weight:700;color:var(--text)">GitHub Repo</div>
+          <a href="https://github.com/soorinalla/payment-control-tower" target="_blank" style="font-size:12px">soorinalla/payment-control-tower</a>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px" class="card">
+      <div class="card-title">🎮 How to Use the Dashboard</div>
+      <table>
+        <tr><th>Step</th><th>Action</th><th>What to Observe</th></tr>
+        <tr>
+          <td>1</td>
+          <td>Open dashboard at localhost:5174</td>
+          <td>Healthy baseline: all green, high success rates, zero alerts</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Click <strong>SIMULATE</strong> on any scenario card</td>
+          <td>KPI cards immediately show failure metrics. Alerts panel populates. Service health turns red for affected services.</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>Watch Investigation Panel</td>
+          <td>Agent names rotate as they collect evidence. Tool calls stream with expandable JSON. Findings highlighted in red.</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>5-Why cascade animates</td>
+          <td>Cards appear one-by-one every 1.5 seconds. Root cause card glows red with confidence score.</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>Remediation Panel populates</td>
+          <td>5 runbook steps with commands. "HUMAN APPROVAL REQUIRED" badge on high-risk steps. Execute buttons.</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>Click Reset</td>
+          <td>Dashboard returns to healthy baseline. Investigation state cleared. Ready for next scenario.</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 12 — SYNTHETIC DATA PER SIMULATION
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="simdata">
+    <div class="section-title"><span>🗃️</span> Synthetic Data Per Simulation</div>
+    <div class="section-sub">Every data point injected when each scenario is simulated — metrics, alerts, logs, change requests, certificates, queues, databases, API metrics, monitors</div>
+
+    <!-- TAB BUTTONS -->
+    <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap">
+      <button onclick="showTab('baseline')" id="tab-baseline" class="tab-btn tab-active">⚪ Baseline (No Incident)</button>
+      <button onclick="showTab('s1')" id="tab-s1" class="tab-btn tab-s1">🔐 Scenario 1 — TLS Expiry</button>
+      <button onclick="showTab('s2')" id="tab-s2" class="tab-btn tab-s2">📨 Scenario 2 — MQ Saturation</button>
+      <button onclick="showTab('s3')" id="tab-s3" class="tab-btn tab-s3">🔄 Scenario 3 — Retry Storm</button>
+    </div>
+
+    <style>
+      .tab-btn {
+        padding: 9px 18px; border-radius: 8px; font-size: 12px; font-weight: 700;
+        cursor: pointer; border: 1px solid var(--border);
+        background: var(--card); color: var(--muted); transition: all 0.2s;
+      }
+      .tab-active { background: rgba(59,130,246,0.15); color: var(--accent2); border-color: rgba(59,130,246,0.4); }
+      .tab-s1.tab-active { background: rgba(239,68,68,0.15); color: var(--red); border-color: rgba(239,68,68,0.4); }
+      .tab-s2.tab-active { background: rgba(245,158,11,0.15); color: var(--amber); border-color: rgba(245,158,11,0.4); }
+      .tab-s3.tab-active { background: rgba(167,139,250,0.15); color: var(--purple); border-color: rgba(167,139,250,0.4); }
+      .tab-panel { display: none; }
+      .tab-panel.active { display: block; }
+      .data-section { margin-bottom: 20px; }
+      .data-section-title {
+        font-size: 12px; font-weight: 700; color: var(--muted);
+        text-transform: uppercase; letter-spacing: 0.8px;
+        padding: 8px 14px; background: rgba(30,58,95,0.3);
+        border-radius: 6px 6px 0 0; border: 1px solid var(--border);
+        border-bottom: none; display: flex; align-items: center; gap: 8px;
+      }
+      .data-section-body {
+        border: 1px solid var(--border); border-radius: 0 0 6px 6px;
+        overflow-x: auto;
+      }
+      .data-section-body table { margin: 0; }
+      .data-section-body pre { border: none; border-radius: 0; margin: 0; }
+      .diff-changed { background: rgba(245,158,11,0.08); }
+      .diff-critical { background: rgba(239,68,68,0.08); }
+      .val-ok { color: var(--green); font-weight: 700; }
+      .val-warn { color: var(--amber); font-weight: 700; }
+      .val-crit { color: var(--red); font-weight: 700; }
+      .val-dim { color: var(--muted); }
+      .changed-badge {
+        display: inline-block; padding: 1px 6px; border-radius: 3px;
+        font-size: 10px; font-weight: 700; margin-left: 6px;
+        background: rgba(245,158,11,0.2); color: var(--amber);
+      }
+      .log-entry {
+        padding: 10px 14px; border-bottom: 1px solid rgba(30,58,95,0.3);
+        font-size: 12px;
+      }
+      .log-entry:last-child { border-bottom: none; }
+      .log-level {
+        display: inline-block; padding: 1px 7px; border-radius: 3px;
+        font-size: 10px; font-weight: 800; margin-right: 8px;
+        font-family: monospace;
+      }
+      .log-CRITICAL { background: rgba(239,68,68,0.2); color: var(--red); }
+      .log-ERROR { background: rgba(245,158,11,0.15); color: #fb923c; }
+      .log-WARN { background: rgba(245,158,11,0.1); color: var(--amber); }
+      .log-INFO { background: rgba(59,130,246,0.1); color: var(--accent2); }
+      .log-svc { font-size: 11px; color: var(--dim); font-family: monospace; margin-right: 6px; }
+      .log-msg { color: var(--text); }
+      .log-trace { font-size: 11px; color: var(--dim); font-family: monospace; margin-top: 4px; white-space: pre; }
+      .log-time { font-size: 10px; color: var(--dim); font-family: monospace; float: right; }
+    </style>
+
+    <!-- ─── BASELINE ─────────────────────────────────────────────────── -->
+    <div id="panel-baseline" class="tab-panel active">
+
+      <div class="data-section">
+        <div class="data-section-title">📈 Transaction Metrics — All Payment Types (Healthy)</div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Payment Type</th><th>Volume/hr</th><th>Success Rate</th><th>TPS</th><th>Avg Latency</th><th>P99 Latency</th><th>Error Rate</th><th>Status</th></tr>
+            <tr><td>ACH</td><td>14,820</td><td><span class="val-ok">99.2%</span></td><td>41.2</td><td>320ms</td><td>780ms</td><td>0.8%</td><td><span class="val-ok">OK</span></td></tr>
+            <tr><td>RTP</td><td>6,340</td><td><span class="val-ok">99.5%</span></td><td>17.6</td><td>180ms</td><td>420ms</td><td>0.5%</td><td><span class="val-ok">OK</span></td></tr>
+            <tr><td>Zelle</td><td>9,210</td><td><span class="val-ok">99.1%</span></td><td>25.6</td><td>240ms</td><td>600ms</td><td>0.9%</td><td><span class="val-ok">OK</span></td></tr>
+            <tr><td>Wire</td><td>2,180</td><td><span class="val-ok">98.8%</span></td><td>6.1</td><td>1,800ms</td><td>4,200ms</td><td>1.2%</td><td><span class="val-ok">OK</span></td></tr>
+            <tr style="font-weight:700"><td>Total</td><td>32,550</td><td><span class="val-ok">99.2%</span></td><td>90.5</td><td>685ms avg</td><td>—</td><td>0.85%</td><td><span class="val-ok">HEALTHY</span></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">🖥️ System Health — All Services</div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Service</th><th>Status</th><th>Latency</th><th>Uptime</th><th>Version</th><th>Key Metric</th></tr>
+            <tr><td>payment-gateway</td><td><span class="val-ok">OK</span></td><td>12ms</td><td>99.97%</td><td>v2.14.1</td><td>Connections: 1,240/5,000</td></tr>
+            <tr><td>mq-service</td><td><span class="val-ok">OK</span></td><td>8ms</td><td>99.99%</td><td>IBM MQ 9.3.4</td><td>Queue depth: 12%</td></tr>
+            <tr><td>cert-manager</td><td><span class="val-ok">OK</span></td><td>5ms</td><td>99.95%</td><td>cert-manager v1.14.2</td><td>Certs valid: 47/47</td></tr>
+            <tr><td>api-gateway</td><td><span class="val-ok">OK</span></td><td>22ms</td><td>99.98%</td><td>Kong 3.4.1</td><td>RPS: 1,840</td></tr>
+            <tr><td>db-cluster</td><td><span class="val-ok">OK</span></td><td>4ms</td><td>99.99%</td><td>PostgreSQL 15.4</td><td>Connections: 142/500</td></tr>
+            <tr><td>dns-service</td><td><span class="val-ok">OK</span></td><td>2ms</td><td>100%</td><td>CoreDNS 1.11.1</td><td>Queries/sec: 4,200</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="data-section">
+          <div class="data-section-title">📡 Monitors</div>
+          <div class="data-section-body">
+            <table>
+              <tr><th>Monitor</th><th>Value</th><th>Threshold</th><th>Status</th></tr>
+              <tr><td>ACH Success Rate</td><td>99.2%</td><td>&gt;95%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>RTP Success Rate</td><td>99.5%</td><td>&gt;95%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>Zelle Success Rate</td><td>99.1%</td><td>&gt;95%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>Wire Success Rate</td><td>98.8%</td><td>&gt;95%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>payment-gateway TLS cert</td><td>90d to expiry</td><td>&gt;7d</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>WIRE.OUTBOUND queue depth</td><td>12.4%</td><td>&lt;85%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>wire-db connection pool</td><td>28.4%</td><td>&lt;90%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>Fedwire API 429 rate</td><td>0.1%</td><td>&lt;5%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>DNS resolution accuracy</td><td>100%</td><td>100%</td><td><span class="val-ok">OK</span></td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="data-section">
+          <div class="data-section-title">🔐 Certificates</div>
+          <div class="data-section-body">
+            <table>
+              <tr><th>Certificate</th><th>Status</th><th>Expiry</th><th>Auto-Renewal</th></tr>
+              <tr><td>payment-gateway.prod.internal</td><td><span class="val-ok">VALID</span></td><td>+90 days</td><td><span class="val-ok">ENABLED</span></td></tr>
+              <tr><td>ach-api.prod.internal</td><td><span class="val-ok">VALID</span></td><td>+180 days</td><td><span class="val-ok">ENABLED</span></td></tr>
+              <tr><td>wire-api.prod.internal</td><td><span class="val-ok">VALID</span></td><td>+120 days</td><td><span class="val-ok">ENABLED</span></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="data-section">
+          <div class="data-section-title">📨 IBM MQ Queues</div>
+          <div class="data-section-body">
+            <table>
+              <tr><th>Queue</th><th>Depth</th><th>Capacity</th><th>Enqueue/s</th><th>Dequeue/s</th><th>Status</th></tr>
+              <tr><td>WIRE.OUTBOUND.PROD</td><td>1,240</td><td>10,000 (12.4%)</td><td>45.2</td><td>44.8</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>ACH.OUTBOUND.PROD</td><td>820</td><td>50,000 (1.6%)</td><td>41.2</td><td>41.0</td><td><span class="val-ok">OK</span></td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="data-section">
+          <div class="data-section-title">🗃️ Database Connection Pools</div>
+          <div class="data-section-body">
+            <table>
+              <tr><th>Cluster</th><th>Used/Max</th><th>Avg Query</th><th>Timeout</th><th>Status</th></tr>
+              <tr><td>wire-db-cluster-prod</td><td>142/500 (28.4%)</td><td>24ms</td><td>2,000ms</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>ach-db-cluster-prod</td><td>89/300 (29.7%)</td><td>18ms</td><td>2,000ms</td><td><span class="val-ok">OK</span></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">🌐 API Gateway Metrics</div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>API</th><th>RPS</th><th>Success Rate</th><th>429 Rate</th><th>5xx Rate</th><th>Avg Latency</th><th>Quota Used</th><th>Status</th></tr>
+            <tr><td>fedwire-api</td><td>4,820</td><td>99.2%</td><td>0.1%</td><td>0.7%</td><td>48ms</td><td>96.4%</td><td><span class="val-ok">OK</span></td></tr>
+            <tr><td>swift-gpi</td><td>820</td><td>99.8%</td><td>—</td><td>—</td><td>220ms</td><td>—</td><td><span class="val-ok">OK</span></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">🔄 Recent Change Requests (shared across all scenarios)</div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>CR ID</th><th>Title</th><th>Deployed By</th><th>Risk</th><th>Time Ago</th><th>Correlated Scenario</th></tr>
+            <tr class="diff-critical"><td><code>CHG-2024-0108-DNS-007</code></td><td>DNS record migration: fedwire-api.prod.internal → new IP 10.14.20.50</td><td>network-ops-svc-account</td><td><span class="val-warn">MEDIUM</span></td><td>1.5h ago</td><td><span class="badge badge-purple">Scenario 3</span></td></tr>
+            <tr class="diff-changed"><td><code>CHG-2024-0108-WIRE-003</code></td><td>wire-processor v2.8.3: DB connect_timeout 2s → 120s</td><td>platform-eng-auto</td><td><span class="val-ok">LOW</span></td><td>1h ago</td><td><span class="badge badge-amber">Scenario 2</span></td></tr>
+            <tr class="diff-changed"><td><code>CHG-2024-0105-IAM-001</code></td><td>IAM role update: payment-gateway service account (cert-manager affected)</td><td>infra-sec-team</td><td><span class="val-warn">MEDIUM</span></td><td>3 days ago</td><td><span class="badge badge-red">Scenario 1</span></td></tr>
+            <tr><td><code>CHG-2024-0104-ACH-011</code></td><td>ach-processor v3.1.4: Performance improvements</td><td>payment-squad-auto</td><td><span class="val-ok">LOW</span></td><td>4 days ago</td><td><span class="val-dim">None</span></td></tr>
+            <tr><td><code>CHG-2024-0103-INFRA-005</code></td><td>Kubernetes node pool scaling: +4 nodes</td><td>infra-auto</td><td><span class="val-ok">LOW</span></td><td>5 days ago</td><td><span class="val-dim">None</span></td></tr>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /baseline -->
+
+    <!-- ─── SCENARIO 1 ───────────────────────────────────────────────── -->
+    <div id="panel-s1" class="tab-panel">
+
+      <div style="background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:13px">
+        <strong style="color:var(--red)">🔐 Scenario 1: TLS Certificate Expiry</strong> — ACH payment gateway TLS cert expired 2 hours ago. Auto-renewal silently failed 2 days ago due to IAM permission change (CHG-2024-0105-IAM-001). 87.7% of ACH connections are rejected with SSL handshake failures.
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">📈 Transaction Metrics <span class="changed-badge">INJECTED FAILURES</span></div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Payment Type</th><th>Volume/hr</th><th>Success Rate</th><th>TPS</th><th>Avg Latency</th><th>P99 Latency</th><th>Error Rate</th><th>Error Breakdown</th></tr>
+            <tr class="diff-critical"><td><strong>ACH</strong></td><td>14,820</td><td><span class="val-crit">12.3%</span> <span class="changed-badge">↓ from 99.2%</span></td><td><span class="val-crit">5.1</span></td><td><span class="val-crit">8,500ms</span></td><td><span class="val-crit">15,000ms</span></td><td><span class="val-crit">87.7%</span></td><td>SSL_HANDSHAKE_FAILURE: 82.4%<br/>CONNECTION_TIMEOUT: 5.3%</td></tr>
+            <tr><td>RTP</td><td>6,340</td><td><span class="val-ok">99.5%</span></td><td>17.6</td><td>180ms</td><td>420ms</td><td>0.5%</td><td>—</td></tr>
+            <tr><td>Zelle</td><td>9,210</td><td><span class="val-ok">99.1%</span></td><td>25.6</td><td>240ms</td><td>600ms</td><td>0.9%</td><td>—</td></tr>
+            <tr><td>Wire</td><td>2,180</td><td><span class="val-ok">98.8%</span></td><td>6.1</td><td>1,800ms</td><td>4,200ms</td><td>1.2%</td><td>—</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">🖥️ System Health <span class="changed-badge">2 SERVICES CRITICAL</span></div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Service</th><th>Status</th><th>Key Metric</th><th>Change</th></tr>
+            <tr class="diff-critical"><td><strong>payment-gateway</strong></td><td><span class="val-crit">CRITICAL</span></td><td><span class="val-crit">SSL failures: 87.7%</span></td><td><span class="changed-badge">CHANGED</span> was: Connections: 1,240/5,000</td></tr>
+            <tr class="diff-critical"><td><strong>cert-manager</strong></td><td><span class="val-crit">CRITICAL</span></td><td><span class="val-crit">Certs valid: 46/47 (1 EXPIRED)</span></td><td><span class="changed-badge">CHANGED</span> was: Certs valid: 47/47</td></tr>
+            <tr><td>mq-service</td><td><span class="val-ok">OK</span></td><td>Queue depth: 12%</td><td>—</td></tr>
+            <tr><td>api-gateway</td><td><span class="val-ok">OK</span></td><td>RPS: 1,840</td><td>—</td></tr>
+            <tr><td>db-cluster</td><td><span class="val-ok">OK</span></td><td>Connections: 142/500</td><td>—</td></tr>
+            <tr><td>dns-service</td><td><span class="val-ok">OK</span></td><td>Queries/sec: 4,200</td><td>—</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="data-section">
+          <div class="data-section-title">🚨 Active Alerts (4 alerts)</div>
+          <div class="data-section-body">
+            <div class="log-entry">
+              <span class="log-level log-CRITICAL">P1</span>
+              <span class="log-svc">Datadog Synthetic Monitor</span>
+              <span class="log-time">3m ago</span>
+              <div class="log-msg">ACH Payment Gateway - SSL Handshake Failures: 87.7% of ACH connections rejected by payment-gateway-prod-01</div>
+              <div style="font-size:11px;color:var(--dim);margin-top:2px">ID: ALT-20240108-001 · error_code: SSL_HANDSHAKE_FAILURE · affected_count: 12,940</div>
+            </div>
+            <div class="log-entry">
+              <span class="log-level log-CRITICAL">P1</span>
+              <span class="log-svc">cert-manager CertificateExpiry</span>
+              <span class="log-time">7m ago</span>
+              <div class="log-msg">TLS Certificate Expired - payment-gateway.prod.internal: Certificate CN=payment-gateway.prod.internal expired 2h 14m ago. Issuer: InternalCA-G2</div>
+            </div>
+            <div class="log-entry">
+              <span class="log-level log-ERROR">P2</span>
+              <span class="log-svc">CloudWatch Alarm</span>
+              <span class="log-time">2m ago</span>
+              <div class="log-msg">ACH Transaction Success Rate &lt; 15%: ACH success rate at 12.3% (SLA threshold: 99%). Revenue impact: ~$2.4M/hr</div>
+            </div>
+            <div class="log-entry">
+              <span class="log-level log-WARN">P2</span>
+              <span class="log-svc">Kubernetes Events</span>
+              <span class="log-time">2 days ago</span>
+              <div class="log-msg">cert-manager Auto-Renewal Job Failed: CertificateRenewalJob/payment-gateway-cert failed with: PermissionDenied on /etc/ssl/certs/renew.sh</div>
+              <div style="font-size:11px;color:var(--amber);margin-top:2px">⚠ This was the silent failure that preceded the incident</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="data-section">
+          <div class="data-section-title">🔐 Certificate Status <span class="changed-badge">1 EXPIRED</span></div>
+          <div class="data-section-body">
+            <table>
+              <tr><th>Certificate</th><th>Status</th><th>Expiry</th><th>Auto-Renewal</th><th>Error</th></tr>
+              <tr class="diff-critical"><td><strong>payment-gateway.prod.internal</strong></td><td><span class="val-crit">EXPIRED</span></td><td><span class="val-crit">2h overdue</span></td><td><span class="val-crit">FAILED</span></td><td style="font-size:11px;color:var(--red)">PermissionError [Errno 13]: /etc/ssl/certs/renew.sh</td></tr>
+              <tr><td>ach-api.prod.internal</td><td><span class="val-ok">VALID</span></td><td>+180d</td><td><span class="val-ok">ENABLED</span></td><td>—</td></tr>
+              <tr><td>wire-api.prod.internal</td><td><span class="val-ok">VALID</span></td><td>+120d</td><td><span class="val-ok">ENABLED</span></td><td>—</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">📋 Application Logs — Incident Timeline (8 entries)</div>
+        <div class="data-section-body">
+          <div class="log-entry">
+            <span class="log-level log-INFO">INFO</span>
+            <span class="log-svc">infra-automation · terraform-runner-prod</span>
+            <span class="log-time">3 days ago</span>
+            <div class="log-msg">Infrastructure change INC-2024-0105: Updated IAM roles for payment-gateway service account. cert-manager permissions may be affected.</div>
+            <div style="font-size:11px;color:var(--dim);margin-top:2px">change_id: CHG-2024-0105-IAM-001</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">ERROR</span>
+            <span class="log-svc">cert-manager · cert-manager-7d9b4c-x8vqp</span>
+            <span class="log-time">2d 15h ago</span>
+            <div class="log-msg">CertificateRequest failed: error executing renewal script</div>
+            <div class="log-trace">PermissionError: [Errno 13] Permission denied: '/etc/ssl/certs/renew.sh'
+  at cert_manager.renewer.execute_script:142
+  at cert_manager.controller.reconcile:88</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-WARN">WARN</span>
+            <span class="log-svc">cert-manager · cert-manager-7d9b4c-x8vqp</span>
+            <span class="log-time">2h ago</span>
+            <div class="log-msg">Certificate CN=payment-gateway.prod.internal will expire in 24h, renewal failed, retrying in 1h</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-WARN">WARN</span>
+            <span class="log-svc">cert-manager</span>
+            <span class="log-time">1h ago</span>
+            <div class="log-msg">Certificate CN=payment-gateway.prod.internal will expire in 1h, renewal failed</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">CRITICAL</span>
+            <span class="log-svc">cert-manager · cert-manager-7d9b4c-x8vqp</span>
+            <span class="log-time">~2h ago</span>
+            <div class="log-msg">Certificate EXPIRED: CN=payment-gateway.prod.internal. All TLS connections will fail.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">ERROR</span>
+            <span class="log-svc">payment-gateway · payment-gateway-prod-01</span>
+            <span class="log-time">~2h ago</span>
+            <div class="log-msg">SSL handshake failed</div>
+            <div class="log-trace">javax.net.ssl.SSLHandshakeException: PKIX path validation failed: validity check failed
+  at sun.security.ssl.Alerts.getSSLException:214
+  at sun.security.ssl.SSLSocketImpl.fatal:1972
+  at sun.security.ssl.Handshaker.fatalSE:330</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">ERROR</span>
+            <span class="log-svc">ach-processor · ach-processor-prod-02</span>
+            <span class="log-time">~2h ago</span>
+            <div class="log-msg">ACH transaction TXN-ACH-20240108-048291 failed: upstream payment-gateway returned SSL error · Amount: $42,180.00</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">ERROR</span>
+            <span class="log-svc">ach-processor · ach-processor-prod-02</span>
+            <span class="log-time">~2h ago</span>
+            <div class="log-msg">Batch ACH-BATCH-20240108-0147: 482 of 520 transactions failed with SSL_HANDSHAKE_FAILURE</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="data-section">
+          <div class="data-section-title">📡 Monitors — 2 Critical</div>
+          <div class="data-section-body">
+            <table>
+              <tr><th>Monitor</th><th>Value</th><th>Threshold</th><th>Status</th></tr>
+              <tr class="diff-critical"><td>ACH Success Rate</td><td><span class="val-crit">12.3%</span></td><td>&gt;95%</td><td><span class="val-crit">CRITICAL</span></td></tr>
+              <tr class="diff-critical"><td>payment-gateway TLS cert</td><td><span class="val-crit">EXPIRED (2h ago)</span></td><td>&gt;7d</td><td><span class="val-crit">CRITICAL</span></td></tr>
+              <tr><td>RTP Success Rate</td><td>99.5%</td><td>&gt;95%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>Zelle Success Rate</td><td>99.1%</td><td>&gt;95%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>Wire Success Rate</td><td>98.8%</td><td>&gt;95%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>WIRE.OUTBOUND queue depth</td><td>12.4%</td><td>&lt;85%</td><td><span class="val-ok">OK</span></td></tr>
+              <tr><td>Fedwire API 429 rate</td><td>0.1%</td><td>&lt;5%</td><td><span class="val-ok">OK</span></td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="data-section">
+          <div class="data-section-title">📚 Historical Similar Incidents (fed to Claude)</div>
+          <div class="data-section-body">
+            <table>
+              <tr><th>ID</th><th>Title</th><th>Similarity</th><th>MTTR</th><th>Root Cause</th></tr>
+              <tr><td>INC-2023-0914</td><td>TLS Certificate Expiry - Internal PKI</td><td>94%</td><td>22 min</td><td>cert-manager RBAC after K8s update</td></tr>
+              <tr><td>INC-2023-0612</td><td>IBM MQ saturation - Wire delays</td><td>91%</td><td>45 min</td><td>Consumer slowdown from DB migration</td></tr>
+              <tr><td>INC-2023-1122</td><td>Fedwire rate limiting - Retry storm</td><td>89%</td><td>18 min</td><td>BGP route change → packet loss → retries</td></tr>
+              <tr><td>INC-2022-0803</td><td>DNS misconfiguration after migration</td><td>87%</td><td>12 min</td><td>CoreDNS cache not flushed after IP move</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /s1 -->
+
+    <!-- ─── SCENARIO 2 ───────────────────────────────────────────────── -->
+    <div id="panel-s2" class="tab-panel">
+
+      <div style="background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:13px">
+        <strong style="color:var(--amber)">📨 Scenario 2: Message Queue Saturation</strong> — Wire-processor deployment (CHG-2024-0108-WIRE-003) changed DB connect_timeout from 2s to 120s. Under DB load, all 500 connections stall for 120s instead of fast-failing, exhausting the pool. Consumers stall → IBM MQ fills to 95.4% → wire transfers stuck in PENDING.
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">📈 Transaction Metrics <span class="changed-badge">INJECTED FAILURES</span></div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Payment Type</th><th>Success Rate</th><th>TPS</th><th>Avg Latency</th><th>P99 Latency</th><th>Error Rate</th><th>Error Breakdown</th><th>Queue</th></tr>
+            <tr><td>ACH</td><td><span class="val-ok">99.2%</span></td><td>41.2</td><td>320ms</td><td>780ms</td><td>0.8%</td><td>—</td><td>—</td></tr>
+            <tr><td>RTP</td><td><span class="val-ok">99.5%</span></td><td>17.6</td><td>180ms</td><td>420ms</td><td>0.5%</td><td>—</td><td>—</td></tr>
+            <tr><td>Zelle</td><td><span class="val-ok">99.1%</span></td><td>25.6</td><td>240ms</td><td>600ms</td><td>0.9%</td><td>—</td><td>—</td></tr>
+            <tr class="diff-critical"><td><strong>Wire</strong></td><td><span class="val-crit">23.7%</span> <span class="changed-badge">↓ from 98.8%</span></td><td><span class="val-crit">1.2</span></td><td><span class="val-crit">45,000ms</span></td><td><span class="val-crit">120,000ms</span></td><td><span class="val-crit">76.3%</span></td><td>QUEUE_TIMEOUT: 58.1%<br/>CONSUMER_UNAVAILABLE: 14.6%<br/>DB_CONN_TIMEOUT: 3.6%</td><td><span class="val-crit">95.4%</span></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">🖥️ System Health <span class="changed-badge">3 SERVICES DEGRADED/CRITICAL</span></div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Service</th><th>Status</th><th>Key Metric</th><th>Change</th></tr>
+            <tr class="diff-critical"><td><strong>mq-service</strong></td><td><span class="val-crit">CRITICAL</span></td><td><span class="val-crit">Queue depth: 95.4% (CRITICAL)</span></td><td><span class="changed-badge">CHANGED</span> was: Queue depth: 12%</td></tr>
+            <tr class="diff-critical"><td><strong>db-cluster</strong></td><td><span class="val-crit">CRITICAL</span></td><td><span class="val-crit">Connections: 500/500 (EXHAUSTED)</span></td><td><span class="changed-badge">CHANGED</span> was: Connections: 142/500</td></tr>
+            <tr class="diff-changed"><td><strong>payment-gateway</strong></td><td><span class="val-warn">WARNING</span></td><td><span class="val-warn">Wire latency: 45,000ms</span></td><td><span class="changed-badge">CHANGED</span> was: OK</td></tr>
+            <tr><td>cert-manager</td><td><span class="val-ok">OK</span></td><td>Certs valid: 47/47</td><td>—</td></tr>
+            <tr><td>api-gateway</td><td><span class="val-ok">OK</span></td><td>RPS: 1,840</td><td>—</td></tr>
+            <tr><td>dns-service</td><td><span class="val-ok">OK</span></td><td>Queries/sec: 4,200</td><td>—</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="data-section">
+          <div class="data-section-title">📨 IBM MQ Queues <span class="changed-badge">CRITICAL</span></div>
+          <div class="data-section-body">
+            <table>
+              <tr><th>Queue</th><th>Depth</th><th>Capacity %</th><th>Enqueue/s</th><th>Dequeue/s</th><th>Oldest Msg</th><th>Status</th></tr>
+              <tr class="diff-critical"><td><strong>WIRE.OUTBOUND.PROD</strong></td><td><span class="val-crit">9,540</span></td><td><span class="val-crit">95.4%</span></td><td>6.1</td><td><span class="val-crit">0.8</span></td><td><span class="val-crit">12h+</span></td><td><span class="val-crit">CRITICAL</span></td></tr>
+              <tr><td>ACH.OUTBOUND.PROD</td><td>820</td><td>1.6%</td><td>41.2</td><td>41.0</td><td>42s</td><td><span class="val-ok">OK</span></td></tr>
+            </table>
+            <div style="padding:10px 14px;font-size:12px;color:var(--amber);border-top:1px solid var(--border)">
+              ⚠ Consumer group <code>wire-processor-consumers</code>: <strong>DEGRADED</strong> — DB connections exhausted. Consumer lag: 8,940 messages.
+            </div>
+          </div>
+        </div>
+        <div class="data-section">
+          <div class="data-section-title">🗃️ Database Connections <span class="changed-badge">EXHAUSTED</span></div>
+          <div class="data-section-body">
+            <table>
+              <tr><th>Field</th><th>Baseline</th><th>Scenario 2</th></tr>
+              <tr class="diff-critical"><td>Connections Used</td><td>142/500</td><td><span class="val-crit">500/500 (100%)</span></td></tr>
+              <tr class="diff-critical"><td>Waiting Connections</td><td>0</td><td><span class="val-crit">1,240</span></td></tr>
+              <tr class="diff-critical"><td>Avg Query Time</td><td>24ms</td><td><span class="val-crit">118,000ms</span></td></tr>
+              <tr class="diff-critical"><td>connect_timeout</td><td>2,000ms</td><td><span class="val-crit">120,000ms ← ROOT CAUSE</span></td></tr>
+              <tr><td>Status</td><td><span class="val-ok">OK</span></td><td><span class="val-crit">CRITICAL</span></td></tr>
+            </table>
+            <div style="padding:10px 14px;font-size:12px;color:var(--red);border-top:1px solid var(--border)">
+              💥 <strong>Root cause data point:</strong> connect_timeout changed 2s → 120s by CHG-2024-0108-WIRE-003. Connections hold open for 120s instead of fast-failing, allowing pool to fill completely.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">🚨 Active Alerts (4 alerts)</div>
+        <div class="data-section-body">
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">P1</span>
+            <span class="log-svc">IBM MQ Health Monitor</span>
+            <span class="log-time">5m ago</span>
+            <div class="log-msg">IBM MQ Queue Depth Critical — WIRE.OUTBOUND.PROD at 95.4% capacity (9,540/10,000 messages). New enqueues being rejected.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">P1</span>
+            <span class="log-svc">Datadog APM</span>
+            <span class="log-time">4m ago</span>
+            <div class="log-msg">Wire Transfer Processing Latency &gt; 45s: avg latency 45,230ms (SLA: 3,000ms). 2,178 transfers in PENDING state.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">P1</span>
+            <span class="log-svc">PgBouncer Metrics</span>
+            <span class="log-time">5m ago</span>
+            <div class="log-msg">DB Connection Pool Exhausted — wire-db-cluster-prod: 500/500 connections in use. New connection requests timing out after 120s.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">P2</span>
+            <span class="log-svc">IBM MQ Consumer Monitor</span>
+            <span class="log-time">4.5m ago</span>
+            <div class="log-msg">Wire Consumer Group Lag Increasing: consumer group wire-processor-consumers lag: 8,940 messages, increasing at 120 msg/sec</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">📋 Application Logs — Incident Timeline (6 entries)</div>
+        <div class="data-section-body">
+          <div class="log-entry">
+            <span class="log-level log-INFO">INFO</span>
+            <span class="log-svc">deployment-pipeline · jenkins-prod</span>
+            <span class="log-time">1h ago</span>
+            <div class="log-msg">Deployment wire-processor-v2.8.3 completed successfully to prod. DB timeout config: connect_timeout=120s (was 2s)</div>
+            <div style="font-size:11px;color:var(--amber);margin-top:2px">⚠ change_id: CHG-2024-0108-WIRE-003 — This log entry is the smoking gun</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-WARN">WARN</span>
+            <span class="log-svc">wire-processor · wire-processor-prod-01</span>
+            <span class="log-time">58m ago</span>
+            <div class="log-msg">DB connection slow: waited 18,241ms for connection from pool (threshold: 5,000ms)</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">ERROR</span>
+            <span class="log-svc">wire-processor · wire-processor-prod-01</span>
+            <span class="log-time">53m ago</span>
+            <div class="log-msg">DB connection timeout after 120000ms waiting for pool. Pool size: 500/500 used.</div>
+            <div class="log-trace">com.zaxxer.hikari.pool.HikariPool$PoolInitializationException: Failed to obtain JDBC connection
+  at HikariPool.getConnection:213
+  at WireProcessor.processTransfer:88</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">CRITICAL</span>
+            <span class="log-svc">db-cluster · pgbouncer-prod-01</span>
+            <span class="log-time">51m ago</span>
+            <div class="log-msg">Connection pool exhausted: 500/500 connections in use. New requests queued (queue depth: 1,240). Effective timeout 120s causing stall.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">ERROR</span>
+            <span class="log-svc">mq-service · mq-manager-prod-01</span>
+            <span class="log-time">50m ago</span>
+            <div class="log-msg">Queue WIRE.OUTBOUND.PROD depth: 7,840 messages (78.4%). Consumer group wire-processor-consumers processing at 0.8 msg/sec (normal: 45 msg/sec)</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">CRITICAL</span>
+            <span class="log-svc">mq-service · mq-manager-prod-01</span>
+            <span class="log-time">46m ago</span>
+            <div class="log-msg">WIRE.OUTBOUND.PROD at 95.4% capacity (9,540/10,000). Putting to queue will fail at 100%.</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /s2 -->
+
+    <!-- ─── SCENARIO 3 ───────────────────────────────────────────────── -->
+    <div id="panel-s3" class="tab-panel">
+
+      <div style="background:rgba(167,139,250,0.07);border:1px solid rgba(167,139,250,0.3);border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:13px">
+        <strong style="color:var(--purple)">🔄 Scenario 3: API Rate Limiting Cascade</strong> — DNS change (CHG-2024-0108-DNS-007) updated fedwire-api.prod.internal IP but CoreDNS cache was never flushed. 30% of pods still route to decommissioned endpoint 10.8.42.100 → HTTP 403 → retry storm → Fedwire API rate limit exceeded for 100% of traffic.
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">📈 Transaction Metrics <span class="changed-badge">INJECTED FAILURES</span></div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Payment Type</th><th>Success Rate</th><th>TPS</th><th>Avg Latency</th><th>P99 Latency</th><th>Error Rate</th><th>Error Breakdown</th></tr>
+            <tr><td>ACH</td><td><span class="val-ok">99.2%</span></td><td>41.2</td><td>320ms</td><td>780ms</td><td>0.8%</td><td>—</td></tr>
+            <tr><td>Wire</td><td><span class="val-ok">98.8%</span></td><td>6.1</td><td>1,800ms</td><td>4,200ms</td><td>1.2%</td><td>—</td></tr>
+            <tr class="diff-critical"><td><strong>Zelle</strong></td><td><span class="val-crit">31.4%</span> <span class="changed-badge">↓ from 99.1%</span></td><td><span class="val-crit">8.1</span></td><td><span class="val-crit">3,200ms</span></td><td><span class="val-crit">9,000ms</span></td><td><span class="val-crit">68.6%</span></td><td>HTTP_429_RATE_LIMITED: 59.2%<br/>HTTP_503_UNAVAILABLE: 9.4%</td></tr>
+            <tr class="diff-critical"><td><strong>RTP</strong></td><td><span class="val-crit">28.9%</span> <span class="changed-badge">↓ from 99.5%</span></td><td><span class="val-crit">5.1</span></td><td><span class="val-crit">4,100ms</span></td><td><span class="val-crit">12,000ms</span></td><td><span class="val-crit">71.1%</span></td><td>HTTP_429_RATE_LIMITED: 64.8%<br/>HTTP_503_UNAVAILABLE: 6.3%</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">🖥️ System Health <span class="changed-badge">2 SERVICES DEGRADED</span></div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Service</th><th>Status</th><th>Key Metric</th><th>Change</th></tr>
+            <tr class="diff-critical"><td><strong>api-gateway</strong></td><td><span class="val-crit">CRITICAL</span></td><td><span class="val-crit">429 rate: 62.0%</span></td><td><span class="changed-badge">CHANGED</span> was: RPS: 1,840</td></tr>
+            <tr class="diff-changed"><td><strong>dns-service</strong></td><td><span class="val-warn">WARNING</span></td><td><span class="val-warn">Misrouted: 30% to legacy</span></td><td><span class="changed-badge">CHANGED</span> was: OK</td></tr>
+            <tr><td>payment-gateway</td><td><span class="val-ok">OK</span></td><td>Connections: 1,240/5,000</td><td>—</td></tr>
+            <tr><td>mq-service</td><td><span class="val-ok">OK</span></td><td>Queue depth: 12%</td><td>—</td></tr>
+            <tr><td>cert-manager</td><td><span class="val-ok">OK</span></td><td>Certs valid: 47/47</td><td>—</td></tr>
+            <tr><td>db-cluster</td><td><span class="val-ok">OK</span></td><td>Connections: 142/500</td><td>—</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">🌐 API Gateway Metrics <span class="changed-badge">CRITICAL — FEDWIRE</span></div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Field</th><th>Baseline</th><th>Scenario 3</th></tr>
+            <tr class="diff-critical"><td>Fedwire RPS</td><td>4,820</td><td><span class="val-crit">48,200 (10x)</span></td></tr>
+            <tr class="diff-critical"><td>Fedwire Success Rate</td><td>99.2%</td><td><span class="val-crit">32.1%</span></td></tr>
+            <tr class="diff-critical"><td>HTTP 429 Rate</td><td>0.1%</td><td><span class="val-crit">62.0%</span></td></tr>
+            <tr class="diff-critical"><td>Rate Limit Quota Used</td><td>96.4%</td><td><span class="val-crit">999.9%</span></td></tr>
+            <tr class="diff-critical"><td>Retry Amplification Factor</td><td>1.0x</td><td><span class="val-crit">10.2x</span></td></tr>
+            <tr class="diff-critical"><td>Avg Latency</td><td>48ms</td><td><span class="val-crit">3,400ms</span></td></tr>
+            <tr><td>swift-gpi RPS</td><td>820</td><td>820 (unaffected)</td></tr>
+          </table>
+          <div style="padding:10px 14px;font-size:12px;color:var(--red);border-top:1px solid var(--border)">
+            💥 <strong>Root cause data point:</strong> 30% of pods still resolving fedwire-api.prod.internal → 10.8.42.100 (decommissioned). HTTP 403 → retry logic fires → 10.2x traffic amplification → Fedwire rate limit triggered for ALL traffic.
+          </div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">🚨 Active Alerts (4 alerts)</div>
+        <div class="data-section-body">
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">P1</span>
+            <span class="log-svc">API Gateway Metrics</span>
+            <span class="log-time">3m ago</span>
+            <div class="log-msg">Zelle API - HTTP 429 Rate Limit Cascade: 59.2% of requests rate-limited. Retry storm in progress. Retry queue: 12,840 transactions.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">P1</span>
+            <span class="log-svc">API Gateway Metrics</span>
+            <span class="log-time">3.2m ago</span>
+            <div class="log-msg">RTP Payments - Fedwire Rate Limit Exceeded: Fedwire API returning 429 for 64.8% of requests. Request volume 10x baseline.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">P1</span>
+            <span class="log-svc">CoreDNS Metrics</span>
+            <span class="log-time">7.5m ago</span>
+            <div class="log-msg">DNS Resolution Anomaly: 30% of DNS queries for fedwire-api.prod.internal resolving to legacy endpoint 10.8.42.100 (decommissioned). Expected: 10.14.20.50</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">P2</span>
+            <span class="log-svc">Fedwire Partner Monitoring</span>
+            <span class="log-time">3.5m ago</span>
+            <div class="log-msg">Fedwire API Request Volume Spike: 10x normal baseline. Retry amplification from downstream errors suspected.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">📋 Application Logs — Incident Timeline (6 entries)</div>
+        <div class="data-section-body">
+          <div class="log-entry">
+            <span class="log-level log-INFO">INFO</span>
+            <span class="log-svc">network-ops · terraform-runner-prod</span>
+            <span class="log-time">1.5h ago</span>
+            <div class="log-msg">Network change NET-2024-0108: DNS record update for fedwire-api.prod.internal applied. Propagation may take up to 10 minutes.</div>
+            <div style="font-size:11px;color:var(--amber);margin-top:2px">⚠ change_id: CHG-2024-0108-DNS-007 — cache flush step MISSING from runbook</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-WARN">WARN</span>
+            <span class="log-svc">dns-service · coredns-prod-02</span>
+            <span class="log-time">1.4h ago</span>
+            <div class="log-msg">Stale cache entry for fedwire-api.prod.internal: 30% of queries still resolving to 10.8.42.100 (legacy, decommissioned at 09:00)</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">ERROR</span>
+            <span class="log-svc">zelle-processor · zelle-proc-prod-03</span>
+            <span class="log-time">1.4h ago</span>
+            <div class="log-msg">HTTP 403 from 10.8.42.100 (fedwire-api legacy): endpoint decommissioned. Request routing error.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">ERROR</span>
+            <span class="log-svc">zelle-processor · zelle-proc-prod-03</span>
+            <span class="log-time">1.3h ago</span>
+            <div class="log-msg">Retry logic triggered: 3 retries for TXN-ZELLE-20240108-029847. All retries hitting fedwire-api. Compounding volume.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-CRITICAL">CRITICAL</span>
+            <span class="log-svc">api-gateway · kong-prod-02</span>
+            <span class="log-time">1.3h ago</span>
+            <div class="log-msg">Fedwire API rate limit triggered: returning HTTP 429 to all callers. Request volume: 48,200 RPS (10x normal baseline of 4,820 RPS). Retry amplification detected.</div>
+          </div>
+          <div class="log-entry">
+            <span class="log-level log-ERROR">ERROR</span>
+            <span class="log-svc">rtp-processor · rtp-proc-prod-01</span>
+            <span class="log-time">1.2h ago</span>
+            <div class="log-msg">HTTP 429 received from fedwire-api.prod.internal. Applying exponential backoff. Current retry queue: 12,840 transactions.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="data-section-title">📡 Monitors — 2 Critical</div>
+        <div class="data-section-body">
+          <table>
+            <tr><th>Monitor</th><th>Value</th><th>Threshold</th><th>Status</th></tr>
+            <tr class="diff-critical"><td>Zelle Success Rate</td><td><span class="val-crit">31.4%</span></td><td>&gt;95%</td><td><span class="val-crit">CRITICAL</span></td></tr>
+            <tr class="diff-critical"><td>Fedwire API 429 rate</td><td><span class="val-crit">62.0%</span></td><td>&lt;5%</td><td><span class="val-crit">CRITICAL</span></td></tr>
+            <tr class="diff-changed"><td>DNS resolution accuracy</td><td><span class="val-warn">70%</span></td><td>100%</td><td><span class="val-warn">WARNING</span></td></tr>
+            <tr><td>ACH Success Rate</td><td>99.2%</td><td>&gt;95%</td><td><span class="val-ok">OK</span></td></tr>
+            <tr><td>Wire Success Rate</td><td>98.8%</td><td>&gt;95%</td><td><span class="val-ok">OK</span></td></tr>
+            <tr><td>payment-gateway TLS cert</td><td>90d to expiry</td><td>&gt;7d</td><td><span class="val-ok">OK</span></td></tr>
+            <tr><td>WIRE.OUTBOUND queue depth</td><td>12.4%</td><td>&lt;85%</td><td><span class="val-ok">OK</span></td></tr>
+            <tr><td>wire-db connection pool</td><td>28.4%</td><td>&lt;90%</td><td><span class="val-ok">OK</span></td></tr>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /s3 -->
+
+  </section>
+
+  <script>
+    function showTab(id) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('tab-active'));
+      document.getElementById('panel-' + id).classList.add('active');
+      document.getElementById('tab-' + id).classList.add('tab-active');
+    }
+  </script>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 13 — RAW AGENT FEED DATA
+  ══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="rawdata">
+    <div class="section-title"><span>🔬</span> Raw Agent Feed — All Tool Outputs Per Scenario</div>
+    <div class="section-sub">The exact JSON payloads returned by each of the 10 tools and fed to Claude for correlation. These are the data points Claude reasons over to build the 5-Why chain.</div>
+
+    <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap">
+      <button onclick="showRaw('r1')" id="rtab-r1" class="tab-btn tab-active tab-s1">🔐 Scenario 1 — TLS Expiry</button>
+      <button onclick="showRaw('r2')" id="rtab-r2" class="tab-btn tab-s2">📨 Scenario 2 — MQ Saturation</button>
+      <button onclick="showRaw('r3')" id="rtab-r3" class="tab-btn tab-s3">🔄 Scenario 3 — Retry Storm</button>
+    </div>
+
+    <style>
+      .raw-panel { display:none; }
+      .raw-panel.active { display:block; }
+      .tool-block { margin-bottom: 16px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+      .tool-header {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 16px; background: rgba(30,58,95,0.4);
+        cursor: pointer; user-select: none;
+      }
+      .tool-header:hover { background: rgba(30,58,95,0.6); }
+      .tool-name { font-size: 12px; font-weight: 800; color: var(--accent2); font-family: monospace; }
+      .tool-desc { font-size: 11px; color: var(--muted); flex:1; }
+      .tool-badge { font-size: 10px; padding: 2px 7px; border-radius: 3px; font-weight: 700; }
+      .tool-body { display: none; }
+      .tool-body.open { display: block; }
+      .tool-body pre { border-radius: 0; border: none; border-top: 1px solid var(--border); margin: 0; font-size: 11.5px; }
+      .key { color: #7dd3fc; }
+      .val-str { color: #86efac; }
+      .val-num { color: #fda4af; }
+      .val-bool-true { color: #6ee7b7; }
+      .val-bool-false { color: var(--red); }
+      .val-null { color: var(--dim); }
+      .highlight-line { background: rgba(239,68,68,0.12); display: block; margin: 0 -20px; padding: 0 20px; }
+      .highlight-warn { background: rgba(245,158,11,0.08); display: block; margin: 0 -20px; padding: 0 20px; }
+    </style>
+
+    <!-- ══ SCENARIO 1 RAW ══════════════════════════════════════════════ -->
+    <div id="raw-r1" class="raw-panel active">
+
+      <!-- TOOL 1 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📊</span>
+          <span class="tool-name">get_transaction_metrics</span>
+          <span class="tool-desc">payment_type: "ACH", time_window: "5m"</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">CRITICAL FINDING</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"payment_type"</span>: <span class="val-str">"ACH"</span>,
+  <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:52:14.203Z"</span>,
+  <span class="key">"scenario_id"</span>: <span class="val-num">1</span>,
+  <span class="key">"metrics"</span>: {
+<span class="highlight-line">    <span class="key">"success_rate"</span>: <span class="val-num">12.3</span>,</span>
+<span class="highlight-line">    <span class="key">"error_rate"</span>: <span class="val-num">87.7</span>,</span>
+<span class="highlight-line">    <span class="key">"avg_latency_ms"</span>: <span class="val-num">8500</span>,</span>
+<span class="highlight-line">    <span class="key">"p99_latency_ms"</span>: <span class="val-num">15000</span>,</span>
+    <span class="key">"volume"</span>: <span class="val-num">14820</span>,
+    <span class="key">"tps"</span>: <span class="val-num">5.1</span>,
+<span class="highlight-line">    <span class="key">"error_breakdown"</span>: {</span>
+<span class="highlight-line">      <span class="key">"SSL_HANDSHAKE_FAILURE"</span>: <span class="val-num">82.4</span>,</span>
+<span class="highlight-line">      <span class="key">"CONNECTION_TIMEOUT"</span>: <span class="val-num">5.3</span>,</span>
+<span class="highlight-line">      <span class="key">"OTHER"</span>: <span class="val-num">0.0</span></span>
+<span class="highlight-line">    }</span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- TOOL 2 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🖥️</span>
+          <span class="tool-name">get_system_health_status</span>
+          <span class="tool-desc">service_name: "ALL"</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">2 CRITICAL</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+<span class="highlight-line">  <span class="key">"payment-gateway"</span>: {</span>
+<span class="highlight-line">    <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>,</span>
+<span class="highlight-line">    <span class="key">"key_metric"</span>: <span class="val-str">"SSL failures: 87.7%"</span>,</span>
+    <span class="key">"latency_ms"</span>: <span class="val-num">12</span>, <span class="key">"uptime_pct"</span>: <span class="val-num">99.97</span>, <span class="key">"version"</span>: <span class="val-str">"v2.14.1"</span>, <span class="key">"instances"</span>: <span class="val-num">3</span>
+<span class="highlight-line">  },</span>
+  <span class="key">"mq-service"</span>: {
+    <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Queue depth: 12%"</span>,
+    <span class="key">"latency_ms"</span>: <span class="val-num">8</span>, <span class="key">"uptime_pct"</span>: <span class="val-num">99.99</span>, <span class="key">"version"</span>: <span class="val-str">"IBM MQ 9.3.4"</span>
+  },
+<span class="highlight-line">  <span class="key">"cert-manager"</span>: {</span>
+<span class="highlight-line">    <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>,</span>
+<span class="highlight-line">    <span class="key">"key_metric"</span>: <span class="val-str">"Certs valid: 46/47 (1 EXPIRED)"</span>,</span>
+    <span class="key">"latency_ms"</span>: <span class="val-num">5</span>, <span class="key">"uptime_pct"</span>: <span class="val-num">99.95</span>, <span class="key">"version"</span>: <span class="val-str">"cert-manager v1.14.2"</span>
+<span class="highlight-line">  },</span>
+  <span class="key">"api-gateway"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"RPS: 1,840"</span> },
+  <span class="key">"db-cluster"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Connections: 142/500"</span> },
+  <span class="key">"dns-service"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Queries/sec: 4,200"</span> }
+}</pre>
+        </div>
+      </div>
+
+      <!-- TOOL 3 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📋</span>
+          <span class="tool-name">search_application_logs</span>
+          <span class="tool-desc">query: "SSL", severity: "ERROR", time_window: "6h" — 8 entries returned</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">CRITICAL FINDING</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"count"</span>: <span class="val-num">8</span>,
+  <span class="key">"query"</span>: <span class="val-str">"SSL"</span>,
+  <span class="key">"logs"</span>: [
+    {
+      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-05T10:21:33Z"</span>,
+      <span class="key">"level"</span>: <span class="val-str">"INFO"</span>,
+      <span class="key">"service"</span>: <span class="val-str">"infra-automation"</span>,
+      <span class="key">"pod"</span>: <span class="val-str">"terraform-runner-prod"</span>,
+      <span class="key">"message"</span>: <span class="val-str">"Infrastructure change INC-2024-0105: Updated IAM roles for payment-gateway service account. cert-manager permissions may be affected."</span>,
+      <span class="key">"change_id"</span>: <span class="val-str">"CHG-2024-0105-IAM-001"</span>
+    },
+    {
+<span class="highlight-line">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-06T03:00:18Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"level"</span>: <span class="val-str">"ERROR"</span>,</span>
+<span class="highlight-line">      <span class="key">"service"</span>: <span class="val-str">"cert-manager"</span>,</span>
+<span class="highlight-line">      <span class="key">"pod"</span>: <span class="val-str">"cert-manager-7d9b4c-x8vqp"</span>,</span>
+<span class="highlight-line">      <span class="key">"message"</span>: <span class="val-str">"CertificateRequest failed: error executing renewal script"</span>,</span>
+<span class="highlight-line">      <span class="key">"stack_trace"</span>: <span class="val-str">"PermissionError: [Errno 13] Permission denied: '/etc/ssl/certs/renew.sh'\n  at cert_manager.renewer.execute_script:142\n  at cert_manager.controller.reconcile:88"</span>,</span>
+<span class="highlight-line">      <span class="key">"trace_id"</span>: <span class="val-str">"4a9f2b1c-8d3e-4f7a-9b2c-1d5e8f3a6b9c"</span></span>
+<span class="highlight-line">    },</span>
+    {
+      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T11:27:44Z"</span>,
+      <span class="key">"level"</span>: <span class="val-str">"WARN"</span>, <span class="key">"service"</span>: <span class="val-str">"cert-manager"</span>,
+      <span class="key">"message"</span>: <span class="val-str">"Certificate CN=payment-gateway.prod.internal will expire in 24h, renewal failed, retrying in 1h"</span>
+    },
+    {
+      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T12:27:52Z"</span>,
+      <span class="key">"level"</span>: <span class="val-str">"WARN"</span>, <span class="key">"service"</span>: <span class="val-str">"cert-manager"</span>,
+      <span class="key">"message"</span>: <span class="val-str">"Certificate CN=payment-gateway.prod.internal will expire in 1h, renewal failed"</span>
+    },
+    {
+<span class="highlight-line">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:27:57Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"level"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"service"</span>: <span class="val-str">"cert-manager"</span>,</span>
+<span class="highlight-line">      <span class="key">"message"</span>: <span class="val-str">"Certificate EXPIRED: CN=payment-gateway.prod.internal. All TLS connections will fail."</span></span>
+<span class="highlight-line">    },</span>
+    {
+<span class="highlight-line">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:28:22Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"level"</span>: <span class="val-str">"ERROR"</span>, <span class="key">"service"</span>: <span class="val-str">"payment-gateway"</span>, <span class="key">"pod"</span>: <span class="val-str">"payment-gateway-prod-01"</span>,</span>
+<span class="highlight-line">      <span class="key">"message"</span>: <span class="val-str">"SSL handshake failed: javax.net.ssl.SSLHandshakeException: PKIX path validation failed: java.security.cert.CertPathValidatorException: validity check failed"</span>,</span>
+<span class="highlight-line">      <span class="key">"stack_trace"</span>: <span class="val-str">"javax.net.ssl.SSLHandshakeException: PKIX path validation failed\n  at sun.security.ssl.Alerts.getSSLException:214\n  at sun.security.ssl.SSLSocketImpl.fatal:1972\n  at sun.security.ssl.Handshaker.fatalSE:330"</span></span>
+<span class="highlight-line">    },</span>
+    {
+      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:28:31Z"</span>,
+      <span class="key">"level"</span>: <span class="val-str">"ERROR"</span>, <span class="key">"service"</span>: <span class="val-str">"ach-processor"</span>,
+      <span class="key">"message"</span>: <span class="val-str">"ACH transaction TXN-ACH-20240108-048291 failed: upstream payment-gateway returned SSL error"</span>,
+      <span class="key">"transaction_id"</span>: <span class="val-str">"TXN-ACH-20240108-048291"</span>, <span class="key">"amount"</span>: <span class="val-str">"$42,180.00"</span>
+    },
+    {
+      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:29:14Z"</span>,
+      <span class="key">"level"</span>: <span class="val-str">"ERROR"</span>, <span class="key">"service"</span>: <span class="val-str">"ach-processor"</span>,
+      <span class="key">"message"</span>: <span class="val-str">"Batch ACH-BATCH-20240108-0147: 482 of 520 transactions failed with SSL_HANDSHAKE_FAILURE"</span>
+    }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- TOOL 4 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🔄</span>
+          <span class="tool-name">get_recent_change_requests</span>
+          <span class="tool-desc">days_back: 7 — 5 change records returned</span>
+          <span class="tool-badge" style="background:rgba(245,158,11,0.2);color:var(--amber)">CORRELATING CHANGE</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"count"</span>: <span class="val-num">5</span>,
+  <span class="key">"change_requests"</span>: [
+    {
+      <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0108-DNS-007"</span>,
+      <span class="key">"title"</span>: <span class="val-str">"DNS record migration: fedwire-api.prod.internal to new IP"</span>,
+      <span class="key">"description"</span>: <span class="val-str">"Network infrastructure upgrade - moved fedwire-api.prod.internal from 10.8.42.100 to 10.14.20.50. Old endpoint decommissioned."</span>,
+      <span class="key">"deployed_by"</span>: <span class="val-str">"network-ops-svc-account"</span>,
+      <span class="key">"deployed_at"</span>: <span class="val-str">"2024-01-08T11:58:00Z"</span>,
+      <span class="key">"status"</span>: <span class="val-str">"DEPLOYED"</span>, <span class="key">"risk"</span>: <span class="val-str">"MEDIUM"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-num">3</span>
+    },
+    {
+      <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0108-WIRE-003"</span>,
+      <span class="key">"title"</span>: <span class="val-str">"wire-processor v2.8.3: DB connection pool config update"</span>,
+      <span class="key">"description"</span>: <span class="val-str">"Updated DB connection timeout from 2s to 120s to handle slow queries during month-end reconciliation."</span>,
+      <span class="key">"deployed_by"</span>: <span class="val-str">"platform-eng-auto"</span>,
+      <span class="key">"deployed_at"</span>: <span class="val-str">"2024-01-08T12:52:00Z"</span>,
+      <span class="key">"status"</span>: <span class="val-str">"DEPLOYED"</span>, <span class="key">"risk"</span>: <span class="val-str">"LOW"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-num">2</span>
+    },
+    {
+<span class="highlight-warn">      <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0105-IAM-001"</span>,</span>
+<span class="highlight-warn">      <span class="key">"title"</span>: <span class="val-str">"IAM role update: payment-gateway service account permissions"</span>,</span>
+<span class="highlight-warn">      <span class="key">"description"</span>: <span class="val-str">"Refactored IAM roles as part of security hardening. payment-gateway service account updated. cert-manager renewal script may require re-permission."</span>,</span>
+<span class="highlight-warn">      <span class="key">"deployed_by"</span>: <span class="val-str">"infra-sec-team"</span>,</span>
+<span class="highlight-warn">      <span class="key">"deployed_at"</span>: <span class="val-str">"2024-01-05T09:12:00Z"</span>,</span>
+<span class="highlight-warn">      <span class="key">"status"</span>: <span class="val-str">"DEPLOYED"</span>, <span class="key">"risk"</span>: <span class="val-str">"MEDIUM"</span>, <span class="key">"ticket"</span>: <span class="val-str">"JIRA-SEC-1047"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-num">1</span></span>
+<span class="highlight-warn">    },</span>
+    {
+      <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0104-ACH-011"</span>,
+      <span class="key">"title"</span>: <span class="val-str">"ach-processor v3.1.4: Performance improvements"</span>,
+      <span class="key">"deployed_at"</span>: <span class="val-str">"2024-01-04T14:30:00Z"</span>, <span class="key">"risk"</span>: <span class="val-str">"LOW"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-null">null</span>
+    },
+    {
+      <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0103-INFRA-005"</span>,
+      <span class="key">"title"</span>: <span class="val-str">"Kubernetes node pool scaling: payment-prod cluster"</span>,
+      <span class="key">"deployed_at"</span>: <span class="val-str">"2024-01-03T08:00:00Z"</span>, <span class="key">"risk"</span>: <span class="val-str">"LOW"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-null">null</span>
+    }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- TOOL 5 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🔐</span>
+          <span class="tool-name">check_certificate_status</span>
+          <span class="tool-desc">service_name: "payment-gateway.prod.internal"</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">ROOT CAUSE DATA</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"payment-gateway.prod.internal"</span>: {
+    <span class="key">"subject"</span>: <span class="val-str">"CN=payment-gateway.prod.internal"</span>,
+    <span class="key">"issuer"</span>: <span class="val-str">"InternalCA-G2"</span>,
+    <span class="key">"valid_from"</span>: <span class="val-str">"2023-01-08T00:00:00Z"</span>,
+<span class="highlight-line">    <span class="key">"valid_to"</span>: <span class="val-str">"2024-01-08T11:23:57Z"</span>,</span>
+<span class="highlight-line">    <span class="key">"status"</span>: <span class="val-str">"EXPIRED"</span>,</span>
+<span class="highlight-line">    <span class="key">"auto_renewal"</span>: <span class="val-str">"FAILED"</span>,</span>
+<span class="highlight-line">    <span class="key">"renewal_error"</span>: <span class="val-str">"PermissionDenied: /etc/ssl/certs/renew.sh (errno 13). Last successful renewal: 275d ago."</span>,</span>
+<span class="highlight-line">    <span class="key">"days_overdue"</span>: <span class="val-num">0</span>,</span>
+<span class="highlight-line">    <span class="key">"hours_overdue"</span>: <span class="val-num">2</span></span>
+  },
+  <span class="key">"ach-api.prod.internal"</span>: {
+    <span class="key">"status"</span>: <span class="val-str">"VALID"</span>, <span class="key">"auto_renewal"</span>: <span class="val-str">"ENABLED"</span>
+  },
+  <span class="key">"wire-api.prod.internal"</span>: {
+    <span class="key">"status"</span>: <span class="val-str">"VALID"</span>, <span class="key">"auto_renewal"</span>: <span class="val-str">"ENABLED"</span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- TOOL 6 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📨</span>
+          <span class="tool-name">get_mq_queue_metrics</span>
+          <span class="tool-desc">queue_name: "ALL" — baseline healthy, no issue in S1</span>
+          <span class="tool-badge" style="background:rgba(16,185,129,0.15);color:var(--green)">NO ANOMALY</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body">
+<pre>{
+  <span class="key">"WIRE.OUTBOUND.PROD"</span>: {
+    <span class="key">"queue_depth"</span>: <span class="val-num">1240</span>, <span class="key">"queue_capacity"</span>: <span class="val-num">10000</span>,
+    <span class="key">"queue_depth_pct"</span>: <span class="val-num">12.4</span>, <span class="key">"enqueue_rate"</span>: <span class="val-num">45.2</span>,
+    <span class="key">"dequeue_rate"</span>: <span class="val-num">44.8</span>, <span class="key">"consumer_count"</span>: <span class="val-num">12</span>,
+    <span class="key">"oldest_message_age_sec"</span>: <span class="val-num">42</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>
+  },
+  <span class="key">"ACH.OUTBOUND.PROD"</span>: {
+    <span class="key">"queue_depth"</span>: <span class="val-num">820</span>, <span class="key">"queue_depth_pct"</span>: <span class="val-num">1.6</span>,
+    <span class="key">"enqueue_rate"</span>: <span class="val-num">41.2</span>, <span class="key">"dequeue_rate"</span>: <span class="val-num">41.0</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- TOOL 7 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🗃️</span>
+          <span class="tool-name">get_database_connection_metrics</span>
+          <span class="tool-desc">db_name: "ALL" — baseline healthy, no issue in S1</span>
+          <span class="tool-badge" style="background:rgba(16,185,129,0.15);color:var(--green)">NO ANOMALY</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body">
+<pre>{
+  <span class="key">"wire-db-cluster-prod"</span>: {
+    <span class="key">"connection_pool_used"</span>: <span class="val-num">142</span>, <span class="key">"connection_pool_max"</span>: <span class="val-num">500</span>,
+    <span class="key">"connection_pool_pct"</span>: <span class="val-num">28.4</span>, <span class="key">"avg_query_time_ms"</span>: <span class="val-num">24</span>,
+    <span class="key">"waiting_connections"</span>: <span class="val-num">0</span>, <span class="key">"connect_timeout_ms"</span>: <span class="val-num">2000</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>
+  },
+  <span class="key">"ach-db-cluster-prod"</span>: {
+    <span class="key">"connection_pool_used"</span>: <span class="val-num">89</span>, <span class="key">"connection_pool_max"</span>: <span class="val-num">300</span>,
+    <span class="key">"avg_query_time_ms"</span>: <span class="val-num">18</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- TOOL 8 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🌐</span>
+          <span class="tool-name">get_api_gateway_metrics</span>
+          <span class="tool-desc">api_name: "ALL" — baseline healthy, no issue in S1</span>
+          <span class="tool-badge" style="background:rgba(16,185,129,0.15);color:var(--green)">NO ANOMALY</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body">
+<pre>{
+  <span class="key">"fedwire-api"</span>: {
+    <span class="key">"rps"</span>: <span class="val-num">4820</span>, <span class="key">"success_rate"</span>: <span class="val-num">99.2</span>,
+    <span class="key">"http_429_rate"</span>: <span class="val-num">0.1</span>, <span class="key">"http_5xx_rate"</span>: <span class="val-num">0.7</span>,
+    <span class="key">"avg_latency_ms"</span>: <span class="val-num">48</span>, <span class="key">"rate_limit_used_pct"</span>: <span class="val-num">96.4</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>
+  },
+  <span class="key">"swift-gpi"</span>: { <span class="key">"rps"</span>: <span class="val-num">820</span>, <span class="key">"success_rate"</span>: <span class="val-num">99.8</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span> }
+}</pre>
+        </div>
+      </div>
+
+      <!-- TOOL 9 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📚</span>
+          <span class="tool-name">get_historical_similar_incidents</span>
+          <span class="tool-desc">description: "SSL handshake failures ACH payment gateway TLS" — 4 historical incidents</span>
+          <span class="tool-badge" style="background:rgba(59,130,246,0.15);color:var(--accent2)">PATTERN MATCH</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"similar_incidents"</span>: [
+    {
+<span class="highlight-warn">      <span class="key">"id"</span>: <span class="val-str">"INC-2023-0914"</span>,</span>
+<span class="highlight-warn">      <span class="key">"title"</span>: <span class="val-str">"TLS Certificate Expiry - Internal PKI rotation failure"</span>,</span>
+<span class="highlight-warn">      <span class="key">"similarity"</span>: <span class="val-num">0.94</span>,</span>
+<span class="highlight-warn">      <span class="key">"root_cause"</span>: <span class="val-str">"cert-manager renewal job had insufficient permissions on cert storage volume after Kubernetes RBAC update"</span>,</span>
+<span class="highlight-warn">      <span class="key">"resolution"</span>: <span class="val-str">"Granted cert-manager service account write permission to cert volume; manually renewed cert; fixed auto-renewal"</span>,</span>
+<span class="highlight-warn">      <span class="key">"mttr_minutes"</span>: <span class="val-num">22</span>, <span class="key">"payment_types_affected"</span>: [<span class="val-str">"ACH"</span>, <span class="val-str">"RTP"</span>]</span>
+<span class="highlight-warn">    },</span>
+    {
+      <span class="key">"id"</span>: <span class="val-str">"INC-2023-0612"</span>,
+      <span class="key">"title"</span>: <span class="val-str">"IBM MQ queue saturation - Wire transfer delays"</span>,
+      <span class="key">"similarity"</span>: <span class="val-num">0.91</span>, <span class="key">"mttr_minutes"</span>: <span class="val-num">45</span>
+    },
+    {
+      <span class="key">"id"</span>: <span class="val-str">"INC-2023-1122"</span>,
+      <span class="key">"title"</span>: <span class="val-str">"Fedwire API rate limiting - Retry storm from BGP route change"</span>,
+      <span class="key">"similarity"</span>: <span class="val-num">0.89</span>, <span class="key">"mttr_minutes"</span>: <span class="val-num">18</span>
+    },
+    {
+      <span class="key">"id"</span>: <span class="val-str">"INC-2022-0803"</span>,
+      <span class="key">"title"</span>: <span class="val-str">"DNS misconfiguration after network migration"</span>,
+      <span class="key">"similarity"</span>: <span class="val-num">0.87</span>, <span class="key">"mttr_minutes"</span>: <span class="val-num">12</span>
+    }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- TOOL 10 -->
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📡</span>
+          <span class="tool-name">get_monitor_alerts</span>
+          <span class="tool-desc">service_name: "ALL" — 9 monitors, 2 critical</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">2 CRITICAL</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"monitors"</span>: [
+<span class="highlight-line">    { <span class="key">"name"</span>: <span class="val-str">"ACH Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"value"</span>: <span class="val-str">"12.3%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&gt;95%"</span> },</span>
+    { <span class="key">"name"</span>: <span class="val-str">"RTP Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"99.5%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&gt;95%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"Zelle Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"99.1%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&gt;95%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"Wire Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"98.8%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&gt;95%"</span> },
+<span class="highlight-line">    { <span class="key">"name"</span>: <span class="val-str">"payment-gateway TLS cert"</span>, <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"value"</span>: <span class="val-str">"EXPIRED (2h ago)"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&gt;7d"</span> },</span>
+    { <span class="key">"name"</span>: <span class="val-str">"WIRE.OUTBOUND queue depth"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"12.4%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&lt;85%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"wire-db connection pool"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"28.4%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&lt;90%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"Fedwire API 429 rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"0.1%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&lt;5%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"DNS resolution accuracy"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"100%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"100%"</span> }
+  ]
+}</pre>
+        </div>
+      </div>
+
+    </div><!-- /raw-r1 -->
+
+    <!-- ══ SCENARIO 2 RAW ══════════════════════════════════════════════ -->
+    <div id="raw-r2" class="raw-panel">
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📊</span>
+          <span class="tool-name">get_transaction_metrics</span>
+          <span class="tool-desc">payment_type: "Wire", time_window: "5m"</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">CRITICAL FINDING</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"payment_type"</span>: <span class="val-str">"Wire"</span>,
+  <span class="key">"metrics"</span>: {
+<span class="highlight-line">    <span class="key">"success_rate"</span>: <span class="val-num">23.7</span>,</span>
+<span class="highlight-line">    <span class="key">"avg_latency_ms"</span>: <span class="val-num">45000</span>,</span>
+<span class="highlight-line">    <span class="key">"p99_latency_ms"</span>: <span class="val-num">120000</span>,</span>
+<span class="highlight-line">    <span class="key">"error_rate"</span>: <span class="val-num">76.3</span>,</span>
+    <span class="key">"tps"</span>: <span class="val-num">1.2</span>, <span class="key">"volume"</span>: <span class="val-num">2180</span>,
+<span class="highlight-line">    <span class="key">"queue_depth_pct"</span>: <span class="val-num">95.4</span>,</span>
+<span class="highlight-line">    <span class="key">"error_breakdown"</span>: {</span>
+<span class="highlight-line">      <span class="key">"QUEUE_TIMEOUT"</span>: <span class="val-num">58.1</span>,</span>
+<span class="highlight-line">      <span class="key">"CONSUMER_UNAVAILABLE"</span>: <span class="val-num">14.6</span>,</span>
+<span class="highlight-line">      <span class="key">"DB_CONNECTION_TIMEOUT"</span>: <span class="val-num">3.6</span></span>
+<span class="highlight-line">    }</span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🖥️</span>
+          <span class="tool-name">get_system_health_status</span>
+          <span class="tool-desc">service_name: "ALL" — mq-service + db-cluster critical</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">2 CRITICAL 1 WARNING</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="highlight-warn">  <span class="key">"payment-gateway"</span>: { <span class="key">"status"</span>: <span class="val-str">"WARNING"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Wire latency: 45,000ms"</span> },</span>
+<span class="highlight-line">  <span class="key">"mq-service"</span>: { <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Queue depth: 95.4% (CRITICAL)"</span> },</span>
+  <span class="key">"cert-manager"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Certs valid: 47/47"</span> },
+  <span class="key">"api-gateway"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"RPS: 1,840"</span> },
+<span class="highlight-line">  <span class="key">"db-cluster"</span>: { <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Connections: 500/500 (EXHAUSTED)"</span> },</span>
+  <span class="key">"dns-service"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Queries/sec: 4,200"</span> }
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📋</span>
+          <span class="tool-name">search_application_logs</span>
+          <span class="tool-desc">query: "connection timeout", severity: "ERROR", time_window: "2h" — 6 entries</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">ROOT CAUSE DATA</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"count"</span>: <span class="val-num">6</span>,
+  <span class="key">"logs"</span>: [
+    {
+<span class="highlight-warn">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T12:52:14Z"</span>,</span>
+<span class="highlight-warn">      <span class="key">"level"</span>: <span class="val-str">"INFO"</span>, <span class="key">"service"</span>: <span class="val-str">"deployment-pipeline"</span>, <span class="key">"pod"</span>: <span class="val-str">"jenkins-prod"</span>,</span>
+<span class="highlight-warn">      <span class="key">"message"</span>: <span class="val-str">"Deployment wire-processor-v2.8.3 completed successfully to prod. DB timeout config: connect_timeout=120s (was 2s)"</span>,</span>
+<span class="highlight-warn">      <span class="key">"change_id"</span>: <span class="val-str">"CHG-2024-0108-WIRE-003"</span></span>
+<span class="highlight-warn">    },</span>
+    {
+      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:03:22Z"</span>,
+      <span class="key">"level"</span>: <span class="val-str">"WARN"</span>, <span class="key">"service"</span>: <span class="val-str">"wire-processor"</span>,
+      <span class="key">"message"</span>: <span class="val-str">"DB connection slow: waited 18,241ms for connection from pool (threshold: 5,000ms)"</span>
+    },
+    {
+<span class="highlight-line">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:08:52Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"level"</span>: <span class="val-str">"ERROR"</span>, <span class="key">"service"</span>: <span class="val-str">"wire-processor"</span>, <span class="key">"pod"</span>: <span class="val-str">"wire-processor-prod-01"</span>,</span>
+<span class="highlight-line">      <span class="key">"message"</span>: <span class="val-str">"DB connection timeout after 120000ms waiting for pool. Pool size: 500/500 used."</span>,</span>
+<span class="highlight-line">      <span class="key">"stack_trace"</span>: <span class="val-str">"com.zaxxer.hikari.pool.HikariPool$PoolInitializationException: Failed to obtain JDBC connection\n  at HikariPool.getConnection:213\n  at WireProcessor.processTransfer:88"</span></span>
+<span class="highlight-line">    },</span>
+    {
+<span class="highlight-line">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:10:14Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"level"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"service"</span>: <span class="val-str">"db-cluster"</span>, <span class="key">"pod"</span>: <span class="val-str">"pgbouncer-prod-01"</span>,</span>
+<span class="highlight-line">      <span class="key">"message"</span>: <span class="val-str">"Connection pool exhausted: 500/500 connections in use. New requests queued (queue depth: 1,240). Effective timeout 120s causing stall."</span></span>
+<span class="highlight-line">    },</span>
+    {
+      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:12:44Z"</span>,
+      <span class="key">"level"</span>: <span class="val-str">"ERROR"</span>, <span class="key">"service"</span>: <span class="val-str">"mq-service"</span>,
+      <span class="key">"message"</span>: <span class="val-str">"Queue WIRE.OUTBOUND.PROD depth: 7,840 (78.4%). Consumer dequeue rate: 0.8 msg/sec (normal: 45 msg/sec)"</span>
+    },
+    {
+<span class="highlight-line">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T13:16:22Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"level"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"service"</span>: <span class="val-str">"mq-service"</span>,</span>
+<span class="highlight-line">      <span class="key">"message"</span>: <span class="val-str">"WIRE.OUTBOUND.PROD at 95.4% capacity (9,540/10,000). Putting to queue will fail at 100%."</span></span>
+<span class="highlight-line">    }</span>
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🔄</span>
+          <span class="tool-name">get_recent_change_requests</span>
+          <span class="tool-desc">days_back: 7 — CHG-2024-0108-WIRE-003 is the correlating change</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">ROOT CAUSE CHANGE</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"count"</span>: <span class="val-num">5</span>,
+  <span class="key">"change_requests"</span>: [
+    { <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0108-DNS-007"</span>, <span class="key">"risk"</span>: <span class="val-str">"MEDIUM"</span>, <span class="key">"deployed_at"</span>: <span class="val-str">"2024-01-08T11:58:00Z"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-num">3</span> },
+    {
+<span class="highlight-line">      <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0108-WIRE-003"</span>,</span>
+<span class="highlight-line">      <span class="key">"title"</span>: <span class="val-str">"wire-processor v2.8.3: DB connection pool config update"</span>,</span>
+<span class="highlight-line">      <span class="key">"description"</span>: <span class="val-str">"Updated DB connection timeout from 2s to 120s to handle slow queries during month-end reconciliation. Pool size unchanged."</span>,</span>
+<span class="highlight-line">      <span class="key">"deployed_by"</span>: <span class="val-str">"platform-eng-auto"</span>,</span>
+<span class="highlight-line">      <span class="key">"deployed_at"</span>: <span class="val-str">"2024-01-08T12:52:00Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"rollback_plan"</span>: <span class="val-str">"Deploy wire-processor v2.8.2"</span>,</span>
+<span class="highlight-line">      <span class="key">"ticket"</span>: <span class="val-str">"JIRA-WIRE-2914"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-num">2</span></span>
+<span class="highlight-line">    },</span>
+    { <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0105-IAM-001"</span>, <span class="key">"deployed_at"</span>: <span class="val-str">"2024-01-05T09:12:00Z"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-num">1</span> },
+    { <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0104-ACH-011"</span>, <span class="key">"risk"</span>: <span class="val-str">"LOW"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-null">null</span> },
+    { <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0103-INFRA-005"</span>, <span class="key">"risk"</span>: <span class="val-str">"LOW"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-null">null</span> }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📨</span>
+          <span class="tool-name">get_mq_queue_metrics</span>
+          <span class="tool-desc">queue_name: "WIRE.OUTBOUND.PROD"</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">CRITICAL FINDING</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"WIRE.OUTBOUND.PROD"</span>: {
+<span class="highlight-line">    <span class="key">"queue_depth"</span>: <span class="val-num">9540</span>,</span>
+    <span class="key">"queue_capacity"</span>: <span class="val-num">10000</span>,
+<span class="highlight-line">    <span class="key">"queue_depth_pct"</span>: <span class="val-num">95.4</span>,</span>
+    <span class="key">"enqueue_rate"</span>: <span class="val-num">6.1</span>,
+<span class="highlight-line">    <span class="key">"dequeue_rate"</span>: <span class="val-num">0.8</span>,</span>
+    <span class="key">"consumer_count"</span>: <span class="val-num">12</span>,
+<span class="highlight-line">    <span class="key">"oldest_message_age_sec"</span>: <span class="val-num">43800</span>,</span>
+<span class="highlight-line">    <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>,</span>
+<span class="highlight-line">    <span class="key">"consumer_lag"</span>: <span class="val-num">8940</span>,</span>
+<span class="highlight-line">    <span class="key">"consumer_health"</span>: <span class="val-str">"DEGRADED - DB connections exhausted"</span></span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🗃️</span>
+          <span class="tool-name">get_database_connection_metrics</span>
+          <span class="tool-desc">db_name: "wire-db-cluster-prod"</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">ROOT CAUSE DATA</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"wire-db-cluster-prod"</span>: {
+<span class="highlight-line">    <span class="key">"connection_pool_used"</span>: <span class="val-num">500</span>,</span>
+    <span class="key">"connection_pool_max"</span>: <span class="val-num">500</span>,
+<span class="highlight-line">    <span class="key">"connection_pool_pct"</span>: <span class="val-num">100.0</span>,</span>
+<span class="highlight-line">    <span class="key">"avg_query_time_ms"</span>: <span class="val-num">118000</span>,</span>
+<span class="highlight-line">    <span class="key">"waiting_connections"</span>: <span class="val-num">1240</span>,</span>
+<span class="highlight-line">    <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>,</span>
+<span class="highlight-line">    <span class="key">"connect_timeout_ms"</span>: <span class="val-num">120000</span>,</span>
+<span class="highlight-line">    <span class="key">"timeout_change"</span>: <span class="val-str">"2s → 120s (deployed CHG-2024-0108-WIRE-003)"</span>,</span>
+<span class="highlight-line">    <span class="key">"pool_exhaustion_cause"</span>: <span class="val-str">"High connect_timeout prevents fast-fail; connections pile up"</span></span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🌐</span>
+          <span class="tool-name">get_api_gateway_metrics</span>
+          <span class="tool-desc">api_name: "ALL" — no issue in Scenario 2</span>
+          <span class="tool-badge" style="background:rgba(16,185,129,0.15);color:var(--green)">NO ANOMALY</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body">
+<pre>{
+  <span class="key">"fedwire-api"</span>: { <span class="key">"rps"</span>: <span class="val-num">4820</span>, <span class="key">"http_429_rate"</span>: <span class="val-num">0.1</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span> },
+  <span class="key">"swift-gpi"</span>: { <span class="key">"rps"</span>: <span class="val-num">820</span>, <span class="key">"success_rate"</span>: <span class="val-num">99.8</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span> }
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📚</span>
+          <span class="tool-name">get_historical_similar_incidents</span>
+          <span class="tool-desc">description: "wire transfer queue saturation DB connection pool exhausted"</span>
+          <span class="tool-badge" style="background:rgba(59,130,246,0.15);color:var(--accent2)">91% PATTERN MATCH</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"similar_incidents"</span>: [
+    { <span class="key">"id"</span>: <span class="val-str">"INC-2023-0914"</span>, <span class="key">"similarity"</span>: <span class="val-num">0.94</span>, <span class="key">"title"</span>: <span class="val-str">"TLS Certificate Expiry"</span> },
+    {
+<span class="highlight-warn">      <span class="key">"id"</span>: <span class="val-str">"INC-2023-0612"</span>,</span>
+<span class="highlight-warn">      <span class="key">"title"</span>: <span class="val-str">"IBM MQ queue saturation - Wire transfer delays"</span>,</span>
+<span class="highlight-warn">      <span class="key">"similarity"</span>: <span class="val-num">0.91</span>,</span>
+<span class="highlight-warn">      <span class="key">"root_cause"</span>: <span class="val-str">"Consumer processing rate dropped when DB migration caused slow queries; queue filled up"</span>,</span>
+<span class="highlight-warn">      <span class="key">"resolution"</span>: <span class="val-str">"Increased consumer count; optimized DB queries; queue cleared after 45 minutes"</span>,</span>
+<span class="highlight-warn">      <span class="key">"mttr_minutes"</span>: <span class="val-num">45</span>, <span class="key">"payment_types_affected"</span>: [<span class="val-str">"Wire"</span>]</span>
+<span class="highlight-warn">    },</span>
+    { <span class="key">"id"</span>: <span class="val-str">"INC-2023-1122"</span>, <span class="key">"similarity"</span>: <span class="val-num">0.89</span> },
+    { <span class="key">"id"</span>: <span class="val-str">"INC-2022-0803"</span>, <span class="key">"similarity"</span>: <span class="val-num">0.87</span> }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📡</span>
+          <span class="tool-name">get_monitor_alerts</span>
+          <span class="tool-desc">service_name: "ALL" — 3 critical monitors</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">3 CRITICAL</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"monitors"</span>: [
+    { <span class="key">"name"</span>: <span class="val-str">"ACH Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"99.2%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"RTP Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"99.5%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"Zelle Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"99.1%"</span> },
+<span class="highlight-line">    { <span class="key">"name"</span>: <span class="val-str">"Wire Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"value"</span>: <span class="val-str">"23.7%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&gt;95%"</span> },</span>
+    { <span class="key">"name"</span>: <span class="val-str">"payment-gateway TLS cert"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"90d to expiry"</span> },
+<span class="highlight-line">    { <span class="key">"name"</span>: <span class="val-str">"WIRE.OUTBOUND queue depth"</span>, <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"value"</span>: <span class="val-str">"95.4%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&lt;85%"</span> },</span>
+<span class="highlight-line">    { <span class="key">"name"</span>: <span class="val-str">"wire-db connection pool"</span>, <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"value"</span>: <span class="val-str">"100%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&lt;90%"</span> },</span>
+    { <span class="key">"name"</span>: <span class="val-str">"Fedwire API 429 rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"0.1%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"DNS resolution accuracy"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"100%"</span> }
+  ]
+}</pre>
+        </div>
+      </div>
+
+    </div><!-- /raw-r2 -->
+
+    <!-- ══ SCENARIO 3 RAW ══════════════════════════════════════════════ -->
+    <div id="raw-r3" class="raw-panel">
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📊</span>
+          <span class="tool-name">get_transaction_metrics</span>
+          <span class="tool-desc">payment_type: "ALL", time_window: "5m"</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">2 TYPES CRITICAL</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"payment_types"</span>: {
+    <span class="key">"ACH"</span>: { <span class="key">"success_rate"</span>: <span class="val-num">99.2</span>, <span class="key">"tps"</span>: <span class="val-num">41.2</span>, <span class="key">"avg_latency_ms"</span>: <span class="val-num">320</span> },
+<span class="highlight-line">    <span class="key">"RTP"</span>: {</span>
+<span class="highlight-line">      <span class="key">"success_rate"</span>: <span class="val-num">28.9</span>, <span class="key">"error_rate"</span>: <span class="val-num">71.1</span>,</span>
+<span class="highlight-line">      <span class="key">"avg_latency_ms"</span>: <span class="val-num">4100</span>, <span class="key">"p99_latency_ms"</span>: <span class="val-num">12000</span>, <span class="key">"tps"</span>: <span class="val-num">5.1</span>,</span>
+<span class="highlight-line">      <span class="key">"error_breakdown"</span>: { <span class="key">"HTTP_429_RATE_LIMITED"</span>: <span class="val-num">64.8</span>, <span class="key">"HTTP_503_SERVICE_UNAVAILABLE"</span>: <span class="val-num">6.3</span> }</span>
+<span class="highlight-line">    },</span>
+<span class="highlight-line">    <span class="key">"Zelle"</span>: {</span>
+<span class="highlight-line">      <span class="key">"success_rate"</span>: <span class="val-num">31.4</span>, <span class="key">"error_rate"</span>: <span class="val-num">68.6</span>,</span>
+<span class="highlight-line">      <span class="key">"avg_latency_ms"</span>: <span class="val-num">3200</span>, <span class="key">"p99_latency_ms"</span>: <span class="val-num">9000</span>, <span class="key">"tps"</span>: <span class="val-num">8.1</span>,</span>
+<span class="highlight-line">      <span class="key">"error_breakdown"</span>: { <span class="key">"HTTP_429_RATE_LIMITED"</span>: <span class="val-num">59.2</span>, <span class="key">"HTTP_503_SERVICE_UNAVAILABLE"</span>: <span class="val-num">9.4</span> }</span>
+<span class="highlight-line">    },</span>
+    <span class="key">"Wire"</span>: { <span class="key">"success_rate"</span>: <span class="val-num">98.8</span>, <span class="key">"tps"</span>: <span class="val-num">6.1</span>, <span class="key">"avg_latency_ms"</span>: <span class="val-num">1800</span> }
+  },
+  <span class="key">"total_tps"</span>: <span class="val-num">60.5</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🖥️</span>
+          <span class="tool-name">get_system_health_status</span>
+          <span class="tool-desc">service_name: "ALL" — api-gateway critical, dns-service warning</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">1 CRITICAL 1 WARNING</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"payment-gateway"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Connections: 1,240/5,000"</span> },
+  <span class="key">"mq-service"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Queue depth: 12%"</span> },
+  <span class="key">"cert-manager"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Certs valid: 47/47"</span> },
+<span class="highlight-line">  <span class="key">"api-gateway"</span>: { <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"429 rate: 62.0%"</span> },</span>
+  <span class="key">"db-cluster"</span>: { <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Connections: 142/500"</span> },
+<span class="highlight-warn">  <span class="key">"dns-service"</span>: { <span class="key">"status"</span>: <span class="val-str">"WARNING"</span>, <span class="key">"key_metric"</span>: <span class="val-str">"Misrouted: 30% to legacy"</span> }</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📋</span>
+          <span class="tool-name">search_application_logs</span>
+          <span class="tool-desc">query: "429", severity: "ERROR", time_window: "2h" — 6 entries</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">ROOT CAUSE DATA</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"count"</span>: <span class="val-num">6</span>,
+  <span class="key">"logs"</span>: [
+    {
+<span class="highlight-warn">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T11:58:32Z"</span>,</span>
+<span class="highlight-warn">      <span class="key">"level"</span>: <span class="val-str">"INFO"</span>, <span class="key">"service"</span>: <span class="val-str">"network-ops"</span>, <span class="key">"pod"</span>: <span class="val-str">"terraform-runner-prod"</span>,</span>
+<span class="highlight-warn">      <span class="key">"message"</span>: <span class="val-str">"Network change NET-2024-0108: DNS record update for fedwire-api.prod.internal applied. Propagation may take up to 10 minutes."</span>,</span>
+<span class="highlight-warn">      <span class="key">"change_id"</span>: <span class="val-str">"CHG-2024-0108-DNS-007"</span></span>
+<span class="highlight-warn">    },</span>
+    {
+<span class="highlight-line">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T12:05:14Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"level"</span>: <span class="val-str">"WARN"</span>, <span class="key">"service"</span>: <span class="val-str">"dns-service"</span>, <span class="key">"pod"</span>: <span class="val-str">"coredns-prod-02"</span>,</span>
+<span class="highlight-line">      <span class="key">"message"</span>: <span class="val-str">"Stale cache entry for fedwire-api.prod.internal: 30% of queries still resolving to 10.8.42.100 (legacy, decommissioned at 09:00)"</span></span>
+<span class="highlight-line">    },</span>
+    {
+<span class="highlight-line">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T12:08:44Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"level"</span>: <span class="val-str">"ERROR"</span>, <span class="key">"service"</span>: <span class="val-str">"zelle-processor"</span>, <span class="key">"pod"</span>: <span class="val-str">"zelle-proc-prod-03"</span>,</span>
+<span class="highlight-line">      <span class="key">"message"</span>: <span class="val-str">"HTTP 403 from 10.8.42.100 (fedwire-api legacy): endpoint decommissioned. Request routing error."</span></span>
+<span class="highlight-line">    },</span>
+    {
+      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T12:12:22Z"</span>,
+      <span class="key">"level"</span>: <span class="val-str">"ERROR"</span>, <span class="key">"service"</span>: <span class="val-str">"zelle-processor"</span>,
+      <span class="key">"message"</span>: <span class="val-str">"Retry logic triggered: 3 retries for TXN-ZELLE-20240108-029847. All retries hitting fedwire-api. Compounding volume."</span>,
+      <span class="key">"transaction_id"</span>: <span class="val-str">"TXN-ZELLE-20240108-029847"</span>
+    },
+    {
+<span class="highlight-line">      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T12:18:09Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"level"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"service"</span>: <span class="val-str">"api-gateway"</span>, <span class="key">"pod"</span>: <span class="val-str">"kong-prod-02"</span>,</span>
+<span class="highlight-line">      <span class="key">"message"</span>: <span class="val-str">"Fedwire API rate limit triggered: returning HTTP 429 to all callers. Request volume: 48,200 RPS (10x normal baseline of 4,820 RPS). Retry amplification detected."</span></span>
+<span class="highlight-line">    },</span>
+    {
+      <span class="key">"timestamp"</span>: <span class="val-str">"2024-01-08T12:21:44Z"</span>,
+      <span class="key">"level"</span>: <span class="val-str">"ERROR"</span>, <span class="key">"service"</span>: <span class="val-str">"rtp-processor"</span>,
+      <span class="key">"message"</span>: <span class="val-str">"HTTP 429 received from fedwire-api.prod.internal. Applying exponential backoff. Current retry queue: 12,840 transactions."</span>
+    }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🔄</span>
+          <span class="tool-name">get_recent_change_requests</span>
+          <span class="tool-desc">days_back: 7 — CHG-2024-0108-DNS-007 is the correlating change</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">ROOT CAUSE CHANGE</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"count"</span>: <span class="val-num">5</span>,
+  <span class="key">"change_requests"</span>: [
+    {
+<span class="highlight-line">      <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0108-DNS-007"</span>,</span>
+<span class="highlight-line">      <span class="key">"title"</span>: <span class="val-str">"DNS record migration: fedwire-api.prod.internal to new IP"</span>,</span>
+<span class="highlight-line">      <span class="key">"description"</span>: <span class="val-str">"Network infrastructure upgrade - moved fedwire-api.prod.internal from 10.8.42.100 to 10.14.20.50. Old endpoint decommissioned."</span>,</span>
+<span class="highlight-line">      <span class="key">"deployed_by"</span>: <span class="val-str">"network-ops-svc-account"</span>,</span>
+<span class="highlight-line">      <span class="key">"deployed_at"</span>: <span class="val-str">"2024-01-08T11:58:00Z"</span>,</span>
+<span class="highlight-line">      <span class="key">"rollback_plan"</span>: <span class="val-str">"Revert DNS record via Terraform"</span>,</span>
+<span class="highlight-line">      <span class="key">"ticket"</span>: <span class="val-str">"JIRA-NET-4821"</span>, <span class="key">"risk"</span>: <span class="val-str">"MEDIUM"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-num">3</span></span>
+<span class="highlight-line">    },</span>
+    { <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0108-WIRE-003"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-num">2</span> },
+    { <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0105-IAM-001"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-num">1</span> },
+    { <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0104-ACH-011"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-null">null</span> },
+    { <span class="key">"id"</span>: <span class="val-str">"CHG-2024-0103-INFRA-005"</span>, <span class="key">"correlated_scenario"</span>: <span class="val-null">null</span> }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🔐</span>
+          <span class="tool-name">check_certificate_status</span>
+          <span class="tool-desc">service_name: "payment-gateway.prod.internal" — all valid in S3</span>
+          <span class="tool-badge" style="background:rgba(16,185,129,0.15);color:var(--green)">NO ANOMALY</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body">
+<pre>{
+  <span class="key">"payment-gateway.prod.internal"</span>: { <span class="key">"status"</span>: <span class="val-str">"VALID"</span>, <span class="key">"auto_renewal"</span>: <span class="val-str">"ENABLED"</span>, <span class="key">"days_to_expiry"</span>: <span class="val-num">90</span> },
+  <span class="key">"ach-api.prod.internal"</span>: { <span class="key">"status"</span>: <span class="val-str">"VALID"</span>, <span class="key">"days_to_expiry"</span>: <span class="val-num">180</span> },
+  <span class="key">"wire-api.prod.internal"</span>: { <span class="key">"status"</span>: <span class="val-str">"VALID"</span>, <span class="key">"days_to_expiry"</span>: <span class="val-num">120</span> }
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📨</span>
+          <span class="tool-name">get_mq_queue_metrics</span>
+          <span class="tool-desc">queue_name: "ALL" — no issue in Scenario 3</span>
+          <span class="tool-badge" style="background:rgba(16,185,129,0.15);color:var(--green)">NO ANOMALY</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body">
+<pre>{
+  <span class="key">"WIRE.OUTBOUND.PROD"</span>: { <span class="key">"queue_depth_pct"</span>: <span class="val-num">12.4</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span> },
+  <span class="key">"ACH.OUTBOUND.PROD"</span>: { <span class="key">"queue_depth_pct"</span>: <span class="val-num">1.6</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span> }
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🗃️</span>
+          <span class="tool-name">get_database_connection_metrics</span>
+          <span class="tool-desc">db_name: "ALL" — no issue in Scenario 3</span>
+          <span class="tool-badge" style="background:rgba(16,185,129,0.15);color:var(--green)">NO ANOMALY</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body">
+<pre>{
+  <span class="key">"wire-db-cluster-prod"</span>: { <span class="key">"connection_pool_pct"</span>: <span class="val-num">28.4</span>, <span class="key">"connect_timeout_ms"</span>: <span class="val-num">2000</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span> },
+  <span class="key">"ach-db-cluster-prod"</span>: { <span class="key">"connection_pool_pct"</span>: <span class="val-num">29.7</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span> }
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>🌐</span>
+          <span class="tool-name">get_api_gateway_metrics</span>
+          <span class="tool-desc">api_name: "fedwire-api"</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">ROOT CAUSE DATA</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"fedwire-api"</span>: {
+<span class="highlight-line">    <span class="key">"rps"</span>: <span class="val-num">48200</span>,</span>
+    <span class="key">"success_rate"</span>: <span class="val-num">32.1</span>,
+<span class="highlight-line">    <span class="key">"http_429_rate"</span>: <span class="val-num">62.0</span>,</span>
+    <span class="key">"http_5xx_rate"</span>: <span class="val-num">5.9</span>,
+    <span class="key">"avg_latency_ms"</span>: <span class="val-num">3400</span>,
+    <span class="key">"rate_limit_quota"</span>: <span class="val-num">5000</span>,
+<span class="highlight-line">    <span class="key">"rate_limit_used_pct"</span>: <span class="val-num">999.9</span>,</span>
+<span class="highlight-line">    <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>,</span>
+<span class="highlight-line">    <span class="key">"retry_amplification_factor"</span>: <span class="val-num">10.2</span>,</span>
+<span class="highlight-line">    <span class="key">"root_cause_hint"</span>: <span class="val-str">"30% of requests misrouted to legacy endpoint; downstream errors trigger retries"</span></span>
+  },
+  <span class="key">"swift-gpi"</span>: { <span class="key">"rps"</span>: <span class="val-num">820</span>, <span class="key">"success_rate"</span>: <span class="val-num">99.8</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span> }
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📚</span>
+          <span class="tool-name">get_historical_similar_incidents</span>
+          <span class="tool-desc">description: "DNS misconfiguration retry storm 429 rate limit Fedwire"</span>
+          <span class="tool-badge" style="background:rgba(59,130,246,0.15);color:var(--accent2)">87–89% PATTERN MATCH</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"similar_incidents"</span>: [
+    { <span class="key">"id"</span>: <span class="val-str">"INC-2023-0914"</span>, <span class="key">"similarity"</span>: <span class="val-num">0.94</span> },
+    { <span class="key">"id"</span>: <span class="val-str">"INC-2023-0612"</span>, <span class="key">"similarity"</span>: <span class="val-num">0.91</span> },
+    {
+<span class="highlight-warn">      <span class="key">"id"</span>: <span class="val-str">"INC-2023-1122"</span>,</span>
+<span class="highlight-warn">      <span class="key">"title"</span>: <span class="val-str">"Fedwire API rate limiting - Retry storm from BGP route change"</span>,</span>
+<span class="highlight-warn">      <span class="key">"similarity"</span>: <span class="val-num">0.89</span>,</span>
+<span class="highlight-warn">      <span class="key">"root_cause"</span>: <span class="val-str">"BGP route change caused packet loss; retry logic amplified traffic 8x; rate limits triggered"</span>,</span>
+<span class="highlight-warn">      <span class="key">"resolution"</span>: <span class="val-str">"Fixed BGP routes; added circuit breaker to Fedwire API client; mttr 18 minutes"</span>,</span>
+<span class="highlight-warn">      <span class="key">"mttr_minutes"</span>: <span class="val-num">18</span>, <span class="key">"payment_types_affected"</span>: [<span class="val-str">"Zelle"</span>, <span class="val-str">"RTP"</span>, <span class="val-str">"Wire"</span>]</span>
+<span class="highlight-warn">    },</span>
+    {
+<span class="highlight-warn">      <span class="key">"id"</span>: <span class="val-str">"INC-2022-0803"</span>,</span>
+<span class="highlight-warn">      <span class="key">"title"</span>: <span class="val-str">"DNS misconfiguration after network migration"</span>,</span>
+<span class="highlight-warn">      <span class="key">"similarity"</span>: <span class="val-num">0.87</span>,</span>
+<span class="highlight-warn">      <span class="key">"root_cause"</span>: <span class="val-str">"DNS cache not flushed after IP migration; 25% traffic misrouted to old endpoint"</span>,</span>
+<span class="highlight-warn">      <span class="key">"resolution"</span>: <span class="val-str">"Flushed CoreDNS cache; reduced TTL; verified all pods using new IP"</span>,</span>
+<span class="highlight-warn">      <span class="key">"mttr_minutes"</span>: <span class="val-num">12</span>, <span class="key">"payment_types_affected"</span>: [<span class="val-str">"Zelle"</span>, <span class="val-str">"RTP"</span>]</span>
+<span class="highlight-warn">    }</span>
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <div class="tool-block">
+        <div class="tool-header" onclick="toggleTool(this)">
+          <span>📡</span>
+          <span class="tool-name">get_monitor_alerts</span>
+          <span class="tool-desc">service_name: "ALL" — 2 critical, 1 warning</span>
+          <span class="tool-badge" style="background:rgba(239,68,68,0.2);color:var(--red)">2 CRITICAL 1 WARNING</span>
+          <span style="color:var(--dim);font-size:14px">▼</span>
+        </div>
+        <div class="tool-body open">
+<pre>{
+  <span class="key">"monitors"</span>: [
+    { <span class="key">"name"</span>: <span class="val-str">"ACH Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"99.2%"</span> },
+<span class="highlight-line">    { <span class="key">"name"</span>: <span class="val-str">"RTP Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"value"</span>: <span class="val-str">"28.9%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&gt;95%"</span> },</span>
+<span class="highlight-line">    { <span class="key">"name"</span>: <span class="val-str">"Zelle Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"value"</span>: <span class="val-str">"31.4%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&gt;95%"</span> },</span>
+    { <span class="key">"name"</span>: <span class="val-str">"Wire Success Rate"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"98.8%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"payment-gateway TLS cert"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"90d to expiry"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"WIRE.OUTBOUND queue depth"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"12.4%"</span> },
+    { <span class="key">"name"</span>: <span class="val-str">"wire-db connection pool"</span>, <span class="key">"status"</span>: <span class="val-str">"OK"</span>, <span class="key">"value"</span>: <span class="val-str">"28.4%"</span> },
+<span class="highlight-line">    { <span class="key">"name"</span>: <span class="val-str">"Fedwire API 429 rate"</span>, <span class="key">"status"</span>: <span class="val-str">"CRITICAL"</span>, <span class="key">"value"</span>: <span class="val-str">"62.0%"</span>, <span class="key">"threshold"</span>: <span class="val-str">"&lt;5%"</span> },</span>
+<span class="highlight-warn">    { <span class="key">"name"</span>: <span class="val-str">"DNS resolution accuracy"</span>, <span class="key">"status"</span>: <span class="val-str">"WARNING"</span>, <span class="key">"value"</span>: <span class="val-str">"70% (30% misrouted)"</span>, <span class="key">"threshold"</span>: <span class="val-str">"100%"</span> }</span>
+  ]
+}</pre>
+        </div>
+      </div>
+
+    </div><!-- /raw-r3 -->
+
+  <script>
+    function showRaw(id) {
+      document.querySelectorAll('.raw-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('[id^="rtab-"]').forEach(b => b.classList.remove('tab-active'));
+      document.getElementById('raw-' + id).classList.add('active');
+      document.getElementById('rtab-' + id).classList.add('tab-active');
+    }
+    function toggleTool(header) {
+      const body = header.nextElementSibling;
+      const arrow = header.querySelector('span:last-child');
+      body.classList.toggle('open');
+      arrow.textContent = body.classList.contains('open') ? '▲' : '▼';
+    }
+  </script>
+
+  <hr class="divider"/>
+
+  <div style="text-align:center;padding:20px 0 40px;color:var(--dim);font-size:12px">
+    Payment Control Tower — Built with FastAPI · React · Claude claude-opus-4-6 · Recharts · Framer Motion<br/>
+    <a href="https://github.com/soorinalla/payment-control-tower" target="_blank">github.com/soorinalla/payment-control-tower</a>
+  </div>
+
+</div>
+
+<!-- SCROLL TO TOP -->
+<div id="scrolltop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</div>
+
+</body>
+</html>
